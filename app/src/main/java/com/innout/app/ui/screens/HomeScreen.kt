@@ -124,6 +124,7 @@ fun HomeScreen(
     val maskAppAmounts by vm.maskAppAmounts.collectAsStateWithLifecycle()
     val cardNicknames by vm.cardNicknames.collectAsStateWithLifecycle()
     val pendingSmsCaptures by vm.pendingSmsCaptures.collectAsStateWithLifecycle()
+    val balances by vm.homeBalances.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var showRecent by rememberSaveable { mutableStateOf(true) }
@@ -467,6 +468,58 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+
+            // ---- balances (bank + cash in hand), carried forward across months ----
+            SectionCard(title = "Your Balances") {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Metric(
+                        title = "Bank",
+                        value = if (maskAppAmounts) AnnotatedString("••••") else Money.formatStyledWithColor(balances.current.bank, currency, colors.green),
+                        color = colors.green,
+                        modifier = Modifier.weight(1f),
+                    )
+                    VerticalRule()
+                    Metric(
+                        title = "Cash in hand",
+                        value = if (maskAppAmounts) AnnotatedString("••••") else Money.formatStyledWithColor(balances.current.cash, currency, colors.green),
+                        color = colors.green,
+                        modifier = Modifier.weight(1f),
+                    )
+                    VerticalRule()
+                    Metric(
+                        title = "Total",
+                        value = if (maskAppAmounts) AnnotatedString("••••") else Money.formatStyledWithColor(balances.current.total, currency, colors.heroAccent),
+                        color = colors.heroAccent,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = colors.heroBorder)
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Metric(
+                        title = "Brought forward",
+                        value = if (maskAppAmounts) AnnotatedString("••••") else Money.formatStyledWithColor(balances.monthOpening.total, currency, colors.heroMuted),
+                        color = colors.heroMuted,
+                        modifier = Modifier.weight(1f),
+                    )
+                    VerticalRule()
+                    Metric(
+                        title = "Closing ${balances.monthName}",
+                        value = if (maskAppAmounts) AnnotatedString("••••") else Money.formatStyledWithColor(balances.monthClosing.total, currency, colors.heroMuted),
+                        color = colors.heroMuted,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    text = when {
+                        balances.hasCarryForward -> "Carried forward from earlier months — this balance will not reset at month end."
+                        balances.carryForwardEnabled -> "Set your opening balances in Settings to start carrying money forward."
+                        else -> "Carry-forward is off, so each month starts again from your opening balances."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
 
             // ---- month-end forecast ----

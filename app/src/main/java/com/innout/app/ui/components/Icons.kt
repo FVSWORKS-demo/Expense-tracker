@@ -83,6 +83,7 @@ object AppIcons {
         "baby" to Icons.Rounded.ChildCare,
         "cake" to Icons.Rounded.Cake,
         "bank" to Icons.Rounded.AccountBalance,
+        "cash" to Icons.Rounded.AttachMoney,
         "money" to Icons.Rounded.AttachMoney,
         // insight / pattern icons
         "warning" to Icons.Rounded.Warning,

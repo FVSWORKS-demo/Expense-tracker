@@ -3,6 +3,7 @@ package com.innout.app.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.innout.app.shake.ShakeSensitivity
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -115,6 +116,32 @@ class SettingsStore(context: Context) {
         PaymentMethod.fromKey(prefs.getString(KEY_DEFAULT_PAYMENT_METHOD, null))
     )
     val defaultPaymentMethod: StateFlow<PaymentMethod> = _defaultPaymentMethod.asStateFlow()
+
+    // ---- balances & carry-forward ----
+
+    private val _openingBankBalance = MutableStateFlow(
+        prefs.getString(KEY_OPENING_BANK_BALANCE, null)?.toDoubleOrNull() ?: 0.0
+    )
+    val openingBankBalance: StateFlow<Double> = _openingBankBalance.asStateFlow()
+
+    private val _openingCashBalance = MutableStateFlow(
+        prefs.getString(KEY_OPENING_CASH_BALANCE, null)?.toDoubleOrNull() ?: 0.0
+    )
+    val openingCashBalance: StateFlow<Double> = _openingCashBalance.asStateFlow()
+
+    private val _openingBalancesSinceEpochDay = MutableStateFlow(prefs.getLong(KEY_OPENING_BALANCES_SINCE, 0L))
+    val openingBalancesSinceEpochDay: StateFlow<Long> = _openingBalancesSinceEpochDay.asStateFlow()
+
+    private val _carryForwardEnabled = MutableStateFlow(prefs.getBoolean(KEY_CARRY_FORWARD_ENABLED, true))
+    val carryForwardEnabled: StateFlow<Boolean> = _carryForwardEnabled.asStateFlow()
+
+    /** Opening balances plus the date they were measured at. */
+    val openingBalances: OpeningBalances
+        get() = OpeningBalances(
+            bank = _openingBankBalance.value,
+            cash = _openingCashBalance.value,
+            sinceDate = LocalDate.ofEpochDay(_openingBalancesSinceEpochDay.value),
+        )
 
     private val _updateSourceUrl = MutableStateFlow(prefs.getString(KEY_UPDATE_SOURCE_URL, null).orEmpty())
     val updateSourceUrl: StateFlow<String> = _updateSourceUrl.asStateFlow()
@@ -332,6 +359,26 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_AUTO_CAPTURE_SMS, enabled).apply()
     }
 
+    /**
+     * Records the date the opening balances were measured. Transactions dated before this
+     * are already reflected in the opening figures and must not be double-counted.
+     */
+    fun setOpeningBalances(bank: Double, cash: Double, sinceEpochDay: Long) {
+        _openingBankBalance.value = bank
+        _openingCashBalance.value = cash
+        _openingBalancesSinceEpochDay.value = sinceEpochDay
+        prefs.edit()
+            .putString(KEY_OPENING_BANK_BALANCE, bank.toString())
+            .putString(KEY_OPENING_CASH_BALANCE, cash.toString())
+            .putLong(KEY_OPENING_BALANCES_SINCE, sinceEpochDay)
+            .apply()
+    }
+
+    fun setCarryForwardEnabled(enabled: Boolean) {
+        _carryForwardEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_CARRY_FORWARD_ENABLED, enabled).apply()
+    }
+
     fun updateCatalog(state: CategoryCatalogState) {
         val catalog = CategoryCatalog(state)
         _catalog.value = catalog
@@ -372,6 +419,10 @@ class SettingsStore(context: Context) {
         _lastQuickTransactionId.value = null
         _lastQuickSavedAtMillis.value = 0L
         _defaultPaymentMethod.value = PaymentMethod.UNSPECIFIED
+        _openingBankBalance.value = 0.0
+        _openingCashBalance.value = 0.0
+        _openingBalancesSinceEpochDay.value = 0L
+        _carryForwardEnabled.value = true
         _updateSourceUrl.value = ""
         _autoCaptureNotificationsEnabled.value = false
         _autoCaptureSmsEnabled.value = false
@@ -453,6 +504,10 @@ class SettingsStore(context: Context) {
         private const val KEY_AUTO_CAPTURE_NOTIFICATIONS = "autoCaptureNotifications"
         private const val KEY_AUTO_CAPTURE_SMS = "autoCaptureSms"
         private const val KEY_CATALOG = "categoryCatalogState"
+        private const val KEY_OPENING_BANK_BALANCE = "openingBankBalance"
+        private const val KEY_OPENING_CASH_BALANCE = "openingCashBalance"
+        private const val KEY_OPENING_BALANCES_SINCE = "openingBalancesSinceEpochDay"
+        private const val KEY_CARRY_FORWARD_ENABLED = "carryForwardEnabled"
 
         val DEFAULT_QUICK_AMOUNTS: List<Double> = listOf(50.0, 100.0, 250.0, 500.0, 1000.0)
 

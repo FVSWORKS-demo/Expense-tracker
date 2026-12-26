@@ -122,7 +122,11 @@ fun PaymentMethodBadge(
 ) {
     if (paymentMethod == PaymentMethod.UNSPECIFIED) return
     val colors = InNOutTheme.colors
-    val dotColor = if (paymentMethod == PaymentMethod.DEBIT_CARD) colors.debitCoral else colors.creditBlue
+    val dotColor = when (paymentMethod) {
+        PaymentMethod.DEBIT_CARD -> colors.debitCoral
+        PaymentMethod.CREDIT_CARD -> colors.creditBlue
+        else -> colors.green
+    }
     val bgColor = dotColor.copy(alpha = if (colors.isDark) 0.15f else 0.10f)
     val label = buildString {
         if (!nickname.isNullOrBlank()) {

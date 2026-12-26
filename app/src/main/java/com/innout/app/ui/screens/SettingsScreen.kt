@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -55,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -78,6 +80,7 @@ import com.innout.app.ui.components.CategoryBadge
 import com.innout.app.ui.components.MonthSwitcher
 import com.innout.app.ui.components.SectionCard
 import com.innout.app.util.Money
+import java.time.LocalDate
 import java.time.Instant
 import java.time.LocalTime
 import java.time.YearMonth
@@ -119,6 +122,9 @@ fun SettingsScreen(
     val showCardBreakdownOnHome by vm.showCardBreakdownOnHome.collectAsStateWithLifecycle()
     val promptUnknownCardFromSms by vm.promptUnknownCardFromSms.collectAsStateWithLifecycle()
     val defaultPaymentMethod by vm.defaultPaymentMethod.collectAsStateWithLifecycle()
+    val openingBankBalance by vm.openingBankBalance.collectAsStateWithLifecycle()
+    val openingCashBalance by vm.openingCashBalance.collectAsStateWithLifecycle()
+    val carryForwardEnabled by vm.carryForwardEnabled.collectAsStateWithLifecycle()
     val updateSourceUrl by vm.updateSourceUrl.collectAsStateWithLifecycle()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var showMissingPermissions by rememberSaveable { mutableStateOf(false) }
@@ -786,6 +792,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 val cardDefaults = listOf(
+                    PaymentMethod.CASH,
                     PaymentMethod.DEBIT_CARD,
                     PaymentMethod.CREDIT_CARD,
                     PaymentMethod.UNSPECIFIED,
@@ -796,7 +803,7 @@ fun SettingsScreen(
                             selected = option == defaultPaymentMethod,
                             onClick = { vm.setDefaultPaymentMethod(option) },
                             shape = SegmentedButtonDefaults.itemShape(index, cardDefaults.size),
-                        ) { Text(option.displayName, maxLines = 1) }
+                        ) { Text(option.shortLabel, maxLines = 1) }
                     }
                 }
 
@@ -817,6 +824,74 @@ fun SettingsScreen(
                         checked = showCardBreakdownOnHome,
                         onCheckedChange = vm::setShowCardBreakdownOnHome,
                     )
+                }
+            }
+
+            SectionCard(title = "Balances & Carry-Forward") {
+                Text("Opening balances", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "What you hold right now. Transactions dated before today are already included in these figures and are not counted again — your balance then carries forward month to month instead of resetting.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                var bankText by remember(openingBankBalance) {
+                    mutableStateOf(if (openingBankBalance == 0.0) "" else "%.2f".format(openingBankBalance))
+                }
+                var cashText by remember(openingCashBalance) {
+                    mutableStateOf(if (openingCashBalance == 0.0) "" else "%.2f".format(openingCashBalance))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    OutlinedTextField(
+                        value = bankText,
+                        onValueChange = { bankText = it },
+                        label = { Text("Bank balance") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = cashText,
+                        onValueChange = { cashText = it },
+                        label = { Text("Cash in hand") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        val bank = bankText.trim().replace(",", "").toDoubleOrNull() ?: 0.0
+                        val cash = cashText.trim().replace(",", "").toDoubleOrNull() ?: 0.0
+                        vm.setOpeningBalances(bank, cash, LocalDate.now().toEpochDay())
+                        vm.notify("Opening balances saved as of today")
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                ) {
+                    Text("Save opening balances (as of today)")
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Carry balance forward to next month", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Turn off to make every month start again from your opening balances.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = carryForwardEnabled, onCheckedChange = vm::setCarryForwardEnabled)
                 }
             }
 

@@ -193,7 +193,7 @@ fun TransactionFormScreen(
                 categoryId = categoryId,
                 type = type,
                 notes = notes.trim().ifEmpty { null },
-                paymentMethod = if (type == TransactionType.EXPENSE) paymentMethod else PaymentMethod.UNSPECIFIED,
+                paymentMethod = paymentMethod,
                 cardLast4 = existing?.cardLast4,
             )
         )
@@ -295,25 +295,24 @@ fun TransactionFormScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (type == TransactionType.EXPENSE) {
-                    Text(
-                        "Payment source",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val cardOptions = listOf(
-                        PaymentMethod.DEBIT_CARD,
-                        PaymentMethod.CREDIT_CARD,
-                        PaymentMethod.UNSPECIFIED,
-                    )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        cardOptions.forEachIndexed { index, option ->
-                            SegmentedButton(
-                                selected = option == paymentMethod,
-                                onClick = { paymentMethodKey = option.key },
-                                shape = SegmentedButtonDefaults.itemShape(index, cardOptions.size),
-                            ) { Text(option.displayName, maxLines = 1) }
-                        }
+                Text(
+                    if (type == TransactionType.EXPENSE) "Payment source" else "Deposit to",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val cardOptions = listOf(
+                    PaymentMethod.CASH,
+                    PaymentMethod.DEBIT_CARD,
+                    PaymentMethod.CREDIT_CARD,
+                    PaymentMethod.UNSPECIFIED,
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    cardOptions.forEachIndexed { index, option ->
+                        SegmentedButton(
+                            selected = option == paymentMethod,
+                            onClick = { paymentMethodKey = option.key },
+                            shape = SegmentedButtonDefaults.itemShape(index, cardOptions.size),
+                        ) { Text(option.shortLabel, maxLines = 1) }
                     }
                 }
             }

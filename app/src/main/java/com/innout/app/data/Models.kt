@@ -16,8 +16,12 @@ enum class TransactionType(val key: String, val displayName: String) {
 
 enum class PaymentMethod(val key: String, val displayName: String, val shortLabel: String) {
     UNSPECIFIED("unspecified", "Other", "Other"),
+    CASH("cash", "Cash", "Cash"),
     DEBIT_CARD("debit_card", "Debit Card", "Debit"),
     CREDIT_CARD("credit_card", "Credit Card", "Credit");
+
+    /** True when the money came out of / went into physical cash in hand rather than the bank. */
+    val isCash: Boolean get() = this == CASH
 
     companion object {
         fun fromKey(key: String?): PaymentMethod = entries.firstOrNull { it.key == key } ?: UNSPECIFIED

@@ -11,9 +11,12 @@ import com.innout.app.data.AnalyticsCalculator
 import com.innout.app.data.AnalyticsState
 import com.innout.app.data.AppTheme
 import com.innout.app.data.AutoBackupSchedule
+import com.innout.app.data.BalanceCalculator
+import com.innout.app.data.BalanceReport
 import com.innout.app.data.CategoryBudget
 import com.innout.app.data.CategoryCatalog
 import com.innout.app.data.InNOutRepository
+import com.innout.app.data.OpeningBalances
 import com.innout.app.data.PaymentMethod
 import com.innout.app.data.PendingSmsCapture
 import com.innout.app.data.RecurringTransaction
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -82,6 +86,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val promptUnknownCardFromSms: StateFlow<Boolean> = settings.promptUnknownCardFromSms
     val defaultPaymentMethod: StateFlow<PaymentMethod> = settings.defaultPaymentMethod
     val updateSourceUrl: StateFlow<String> = settings.updateSourceUrl
+    val openingBankBalance: StateFlow<Double> = settings.openingBankBalance
+    val openingCashBalance: StateFlow<Double> = settings.openingCashBalance
+    val openingBalancesSinceEpochDay: StateFlow<Long> = settings.openingBalancesSinceEpochDay
+    val carryForwardEnabled: StateFlow<Boolean> = settings.carryForwardEnabled
 
     val catalog: StateFlow<CategoryCatalog> = settings.catalog
     val currency: StateFlow<String> = settings.currency
@@ -120,6 +128,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Current-month analytics for the Home tab. */
     val homeAnalytics: StateFlow<AnalyticsState> = analyticsFor(MutableStateFlow(YearMonth.now()))
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyAnalytics(YearMonth.now()))
+
+    /** Opening balances for both accounts, resolved to the date they were measured at. */
+    private val openingBalancesFlow: Flow<OpeningBalances> =
+        combine(
+            settings.openingBankBalance,
+            settings.openingCashBalance,
+            settings.openingBalancesSinceEpochDay,
+        ) { bank, cash, since ->
+            OpeningBalances(bank = bank, cash = cash, sinceDate = LocalDate.ofEpochDay(since))
+        }
+
+    /**
+     * Bank + cash balances with carry-forward from earlier months. Unlike [homeAnalytics],
+     * these are cumulative from the opening balance date, so nothing resets at month end.
+     */
+    val homeBalances: StateFlow<BalanceReport> = balancesFor(MutableStateFlow(YearMonth.now()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyBalances(YearMonth.now()))
+
+    /** Balances for the month currently selected on the Analytics tab. */
+    val balances: StateFlow<BalanceReport> = balancesFor(_analyticsMonth)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyBalances(YearMonth.now()))
+
+    private fun balancesFor(month: StateFlow<YearMonth>): Flow<BalanceReport> =
+        combine(transactions, openingBalancesFlow, settings.carryForwardEnabled, month) { list, opening, carry, ym ->
+            BalanceCalculator.compute(
+                transactions = list,
+                opening = opening,
+                month = ym.monthValue,
+                year = ym.year,
+                today = LocalDate.now(),
+                carryForwardEnabled = carry,
+            )
+        }
+
+    private fun emptyBalances(ym: YearMonth): BalanceReport = BalanceCalculator.compute(
+        transactions = emptyList(),
+        opening = OpeningBalances(0.0, 0.0, LocalDate.ofEpochDay(0L)),
+        month = ym.monthValue,
+        year = ym.year,
+        today = LocalDate.now(),
+        carryForwardEnabled = true,
+    )
 
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)
     /** One-shot messages for the snackbar host. */
@@ -169,6 +219,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAnalyticsMonth(month: YearMonth) {
         _analyticsMonth.value = month
     }
+
+    // ---- balances & carry-forward ----
+
+    /**
+     * Sets the opening bank/cash balances and the date they were measured at.
+     * Transactions dated before [sinceEpochDay] are already included in the opening figures.
+     */
+    fun setOpeningBalances(bank: Double, cash: Double, sinceEpochDay: Long) {
+        settings.setOpeningBalances(bank, cash, sinceEpochDay)
+    }
+
+    /** When off, every month starts fresh from the opening balances instead of carrying forward. */
+    fun setCarryForwardEnabled(enabled: Boolean) = settings.setCarryForwardEnabled(enabled)
 
     // ---- transactions ----
 
