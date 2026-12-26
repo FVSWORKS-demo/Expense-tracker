@@ -88,6 +88,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoCaptureSmsEnabled: StateFlow<Boolean> = settings.autoCaptureSmsEnabled
     val showCardBreakdownOnHome: StateFlow<Boolean> = settings.showCardBreakdownOnHome
     val promptUnknownCardFromSms: StateFlow<Boolean> = settings.promptUnknownCardFromSms
+    val reviewCapturesBeforeSaving: StateFlow<Boolean> = settings.reviewCapturesBeforeSaving
     val defaultPaymentMethod: StateFlow<PaymentMethod> = settings.defaultPaymentMethod
     val updateSourceUrl: StateFlow<String> = settings.updateSourceUrl
     val openingBankBalance: StateFlow<Double> = settings.openingBankBalance
@@ -318,6 +319,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoCaptureSmsEnabled(enabled: Boolean) = settings.setAutoCaptureSmsEnabled(enabled)
     fun setShowCardBreakdownOnHome(show: Boolean) = settings.setShowCardBreakdownOnHome(show)
     fun setPromptUnknownCardFromSms(enabled: Boolean) = settings.setPromptUnknownCardFromSms(enabled)
+    fun setReviewCapturesBeforeSaving(enabled: Boolean) = settings.setReviewCapturesBeforeSaving(enabled)
     fun setQuickAmounts(amounts: List<Double>) = settings.setQuickAmounts(amounts)
     fun removeLearnedRule(keyword: String) =
         settings.setLearnedCategoryRules(settings.learnedCategoryRules.value - keyword)

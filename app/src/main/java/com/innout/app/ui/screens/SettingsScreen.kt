@@ -121,6 +121,7 @@ fun SettingsScreen(
     val autoCaptureSms by vm.autoCaptureSmsEnabled.collectAsStateWithLifecycle()
     val showCardBreakdownOnHome by vm.showCardBreakdownOnHome.collectAsStateWithLifecycle()
     val promptUnknownCardFromSms by vm.promptUnknownCardFromSms.collectAsStateWithLifecycle()
+    val reviewCapturesBeforeSaving by vm.reviewCapturesBeforeSaving.collectAsStateWithLifecycle()
     val defaultPaymentMethod by vm.defaultPaymentMethod.collectAsStateWithLifecycle()
     val openingBankBalance by vm.openingBankBalance.collectAsStateWithLifecycle()
     val openingCashBalance by vm.openingCashBalance.collectAsStateWithLifecycle()
@@ -630,6 +631,25 @@ fun SettingsScreen(
                     Switch(
                         checked = promptUnknownCardFromSms,
                         onCheckedChange = vm::setPromptUnknownCardFromSms,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Review auto-captured payments", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Open the quick-add sheet for every captured payment so you can add a title and note before it is saved",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = reviewCapturesBeforeSaving,
+                        onCheckedChange = vm::setReviewCapturesBeforeSaving,
                     )
                 }
 

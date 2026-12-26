@@ -15,9 +15,9 @@ import com.innout.app.smart.ParsedTransactionInput
 import java.util.UUID
 
 /**
- * Shared handler for SMS and notification captures: saves directly when Debit/Credit card is known
- * (or not applicable), otherwise queues a pending review item, posts a prompt notification, and
- * pops up the Island UI over other apps when overlay permission is granted.
+ * Shared handler for SMS and notification captures. When "review before saving" is on (the
+ * default) — or the card type is unknown — it queues a pending review item and opens the
+ * quick-add sheet so a title and note can be added. Otherwise it saves silently.
  */
 object CapturedTransactionDispatcher {
 
@@ -54,10 +54,11 @@ object CapturedTransactionDispatcher {
         if (existingRecent || pendingRecent) return
 
         val needsCardPrompt = parsed.type == TransactionType.EXPENSE &&
-            parsed.paymentMethod == null &&
-            settings.promptUnknownCardFromSms.value
+            parsed.paymentMethod == null
+        val shouldPrompt = (needsCardPrompt && settings.promptUnknownCardFromSms.value) ||
+            settings.reviewCapturesBeforeSaving.value
 
-        if (needsCardPrompt) {
+        if (shouldPrompt) {
             val capture = PendingSmsCapture(
                 id = UUID.randomUUID().toString(),
                 amount = parsed.amount,
@@ -77,6 +78,7 @@ object CapturedTransactionDispatcher {
                 capture = capture,
                 categoryName = categoryName,
                 currencyCode = currencyCode,
+                needsCardPrompt = needsCardPrompt && settings.promptUnknownCardFromSms.value,
             )
 
             val interactive = runCatching {
@@ -114,7 +116,15 @@ object CapturedTransactionDispatcher {
         )
     }
 
-    fun buildQuickAddIntent(context: Context, capture: PendingSmsCapture): Intent =
+    /**
+     * @param needsPaymentMethod when false the sheet is only asking for a title/note, so the
+     * Debit/Credit/Other choice is not forced on the user.
+     */
+    fun buildQuickAddIntent(
+        context: Context,
+        capture: PendingSmsCapture,
+        needsPaymentMethod: Boolean = true,
+    ): Intent =
         Intent(context, QuickAddActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -131,6 +141,6 @@ object CapturedTransactionDispatcher {
             capture.sender?.let { putExtra(QuickAddActivity.EXTRA_SMS_SENDER, it) }
             putExtra(QuickAddActivity.EXTRA_SMS_BODY, capture.rawMessage)
             putExtra(QuickAddActivity.EXTRA_SOURCE_LABEL, capture.sourceLabel)
-            putExtra(QuickAddActivity.EXTRA_NEEDS_PAYMENT_METHOD, true)
+            putExtra(QuickAddActivity.EXTRA_NEEDS_PAYMENT_METHOD, needsPaymentMethod)
         }
 }

@@ -62,6 +62,13 @@ class SettingsStore(context: Context) {
     private val _promptUnknownCardFromSms = MutableStateFlow(prefs.getBoolean(KEY_PROMPT_UNKNOWN_CARD_SMS, true))
     val promptUnknownCardFromSms: StateFlow<Boolean> = _promptUnknownCardFromSms.asStateFlow()
 
+    /**
+     * When on, every auto-captured payment opens the quick-add sheet so a title and note can be
+     * added before it is saved. When off, captures with a known card type are saved silently.
+     */
+    private val _reviewCapturesBeforeSaving = MutableStateFlow(prefs.getBoolean(KEY_REVIEW_CAPTURES, true))
+    val reviewCapturesBeforeSaving: StateFlow<Boolean> = _reviewCapturesBeforeSaving.asStateFlow()
+
     private val _autoBackupTreeUri = MutableStateFlow(prefs.getString(KEY_AUTO_BACKUP_URI, null))
     val autoBackupTreeUri: StateFlow<String?> = _autoBackupTreeUri.asStateFlow()
 
@@ -207,6 +214,11 @@ class SettingsStore(context: Context) {
     fun setPromptUnknownCardFromSms(enabled: Boolean) {
         _promptUnknownCardFromSms.value = enabled
         prefs.edit().putBoolean(KEY_PROMPT_UNKNOWN_CARD_SMS, enabled).apply()
+    }
+
+    fun setReviewCapturesBeforeSaving(enabled: Boolean) {
+        _reviewCapturesBeforeSaving.value = enabled
+        prefs.edit().putBoolean(KEY_REVIEW_CAPTURES, enabled).apply()
     }
 
     fun setAutoBackupTreeUri(uri: String?) {
@@ -402,6 +414,7 @@ class SettingsStore(context: Context) {
         _cardNicknames.value = emptyMap()
         _showCardBreakdownOnHome.value = true
         _promptUnknownCardFromSms.value = true
+        _reviewCapturesBeforeSaving.value = true
         _autoBackupTreeUri.value = null
         _autoBackupSchedule.value = AutoBackupSchedule.OFF
         _lastAutoBackupMillis.value = 0L
@@ -482,6 +495,7 @@ class SettingsStore(context: Context) {
         private const val KEY_CARD_NICKNAMES = "cardNicknames"
         private const val KEY_SHOW_CARD_BREAKDOWN_HOME = "showCardBreakdownOnHome"
         private const val KEY_PROMPT_UNKNOWN_CARD_SMS = "promptUnknownCardFromSms"
+        private const val KEY_REVIEW_CAPTURES = "reviewCapturesBeforeSaving"
         private const val KEY_AUTO_BACKUP_URI = "autoBackupTreeUri"
         private const val KEY_AUTO_BACKUP_SCHEDULE = "autoBackupSchedule"
         private const val KEY_LAST_AUTO_BACKUP_MILLIS = "lastAutoBackupMillis"

@@ -200,11 +200,16 @@ object NotificationHelper {
         capture: PendingSmsCapture,
         categoryName: String,
         currencyCode: String,
+        needsCardPrompt: Boolean = true,
     ) {
         if (!canPost(context)) return
         val mgr = promptManager(context) ?: return
 
-        val promptIntent = CapturedTransactionDispatcher.buildQuickAddIntent(context, capture)
+        val promptIntent = CapturedTransactionDispatcher.buildQuickAddIntent(
+            context = context,
+            capture = capture,
+            needsPaymentMethod = needsCardPrompt,
+        )
         val pendingIntent = PendingIntent.getActivity(
             context,
             capture.id.hashCode(),
@@ -212,11 +217,12 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val cardHint = capture.cardLast4?.let { "Card ••$it" } ?: "Debit or Credit Card?"
+        val cardHint = capture.cardLast4?.let { "Card ••$it" }
+            ?: if (needsCardPrompt) "Debit or Credit Card?" else "Review"
         val notification = NotificationCompat.Builder(context, PROMPT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_shortcut_add)
             .setContentTitle("$cardHint · ${Money.format(capture.amount, currencyCode)}")
-            .setContentText("${capture.title} ($categoryName) from ${capture.sourceLabel} — tap to confirm")
+            .setContentText("${capture.title} ($categoryName) from ${capture.sourceLabel} — tap to add title & note")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

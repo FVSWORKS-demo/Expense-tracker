@@ -278,7 +278,7 @@ class QuickAddActivity : ComponentActivity() {
                         finishAndRemoveTask()
                     },
                     onCompleteAndClose = { finishAndRemoveTask() },
-                    onSave = { existingId, titleOverride, amount, type, category, dateMillis, paymentMethod, nicknameOverride ->
+                    onSave = { existingId, titleOverride, notesOverride, amount, type, category, dateMillis, paymentMethod, nicknameOverride ->
                         val nowSaved = System.currentTimeMillis()
                         val txId = existingId ?: UUID.randomUUID().toString()
                         val resolvedTitle = titleOverride?.trim()?.takeIf { it.isNotEmpty() } ?: category.displayName
@@ -289,7 +289,14 @@ class QuickAddActivity : ComponentActivity() {
                             dateMillis = dateMillis,
                             categoryId = category.id,
                             type = type,
-                            notes = smsBodyExtra?.let { "Captured from ${sourceLabelExtra ?: "SMS"}" },
+                            notes = buildString {
+                                notesOverride?.trim()?.takeIf { it.isNotEmpty() }?.let { append(it) }
+                                smsBodyExtra?.let {
+                                    val provenance = "Captured from ${sourceLabelExtra ?: "SMS"}"
+                                    if (isNotEmpty()) append("\n\n")
+                                    append(provenance)
+                                }
+                            }.ifEmpty { null },
                             paymentMethod = paymentMethod,
                             cardLast4 = cardLast4Extra,
                         )
@@ -405,6 +412,7 @@ private fun IslandPromptHost(
     onSave: (
         existingId: String?,
         titleOverride: String?,
+        notesOverride: String?,
         amount: Double,
         type: TransactionType,
         category: FinanceCategory,
@@ -436,6 +444,7 @@ private fun IslandPromptHost(
     val isSmsPrompt = smsBody != null || needsPaymentMethod
     var editingId by rememberSaveable(launchKey) { mutableStateOf<String?>(null) }
     var itemText by rememberSaveable(launchKey) { mutableStateOf(prefillTitle.orEmpty()) }
+    var notesText by rememberSaveable(launchKey) { mutableStateOf("") }
     var categoryManuallySelected by rememberSaveable(launchKey) { mutableStateOf(initialCategoryExtra != null) }
     var typeKey by rememberSaveable(launchKey) { mutableStateOf(prefillTypeKey ?: TransactionType.EXPENSE.key) }
     var amountText by rememberSaveable(launchKey) {
@@ -567,6 +576,7 @@ private fun IslandPromptHost(
         onSave(
             editingId,
             itemText,
+            notesText,
             amount,
             type,
             category,
@@ -880,6 +890,21 @@ private fun IslandPromptHost(
                                         .focusRequester(focusRequester),
                                 )
                             }
+
+                            // ---- Optional note ----
+                            OutlinedTextField(
+                                value = notesText,
+                                onValueChange = { notesText = it },
+                                label = { Text("Note (optional)") },
+                                placeholder = { Text("e.g. Split with Arun", color = IslandMuted) },
+                                minLines = 1,
+                                maxLines = 3,
+                                colors = darkTextColors,
+                                shape = RoundedCornerShape(IslandGeometry.HeroInner),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { submit() }),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
 
                             // ---- Category Pill + Date/Time Pill ----
                             val selectedCategory = visibleCategories.firstOrNull { it.id == selectedCategoryId }
