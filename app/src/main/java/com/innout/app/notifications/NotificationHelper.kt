@@ -16,6 +16,7 @@ import com.innout.app.R
 import com.innout.app.capture.CapturedTransactionDispatcher
 import com.innout.app.data.BudgetAlert
 import com.innout.app.data.BudgetAlertLevel
+import com.innout.app.data.Note
 import com.innout.app.data.PaymentMethod
 import com.innout.app.data.PendingSmsCapture
 import com.innout.app.data.Transaction
@@ -28,6 +29,7 @@ object NotificationHelper {
     private const val PROMPT_CHANNEL_ID = "innout_sms_prompt"
     private const val PROMPT_CHANNEL_NAME = "Card Classification Prompts"
     private const val DAILY_REMINDER_ID = 2001
+    private const val NOTE_REMINDER_BASE_ID = 2100
 
     private fun canPost(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -126,6 +128,35 @@ object NotificationHelper {
             .build()
 
         mgr.notify(DAILY_REMINDER_ID, notification)
+    }
+
+    /** Reminders attached to notes and dated occasions. */
+    fun postNoteReminder(context: Context, note: Note) {
+        if (!canPost(context)) return
+        val mgr = manager(context) ?: return
+
+        val openApp = PendingIntent.getActivity(
+            context,
+            note.id.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val body = note.body?.takeIf { it.isNotBlank() }
+            ?: if (note.isYearly) "Recurring occasion" else "Reminder"
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle(note.title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+
+        // Keep ids distinct per note without letting them collide with the fixed ids above.
+        val id = NOTE_REMINDER_BASE_ID + (note.id.hashCode() and 0x0FFF)
+        mgr.notify(id, notification)
     }
 
     fun postCapturedTransaction(

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Settings
@@ -50,6 +51,8 @@ import androidx.navigation.navArgument
 import com.innout.app.ui.screens.AnalyticsScreen
 import com.innout.app.ui.screens.CategoryManagementScreen
 import com.innout.app.ui.screens.HomeScreen
+import com.innout.app.ui.screens.NoteEditorScreen
+import com.innout.app.ui.screens.NotesScreen
 import com.innout.app.ui.screens.RecurringScreen
 import com.innout.app.ui.screens.SettingsScreen
 import com.innout.app.ui.screens.TransactionFormScreen
@@ -60,21 +63,26 @@ import com.innout.app.update.InstallUpdateState
 private object Routes {
     const val HOME = "home"
     const val ANALYTICS = "analytics"
+    const val NOTES = "notes"
     const val TRANSACTIONS = "transactions"
     const val SETTINGS = "settings"
     const val CATEGORIES = "categories"
     const val RECURRING = "recurring"
     const val FORM = "form/{id}"
+    const val NOTE_FORM = "note/{id}"
     const val NEW_ID = "new"
 
     fun form(id: String?) = "form/${id ?: NEW_ID}"
+    fun noteForm(id: String?) = "note/${id ?: NEW_ID}"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
+/** Notes sits in the centre of the five tabs. */
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Rounded.Home),
     Tab(Routes.ANALYTICS, "Analytics", Icons.Rounded.PieChart),
+    Tab(Routes.NOTES, "Notes", Icons.Rounded.Notes),
     Tab(Routes.TRANSACTIONS, "Transactions", Icons.Rounded.Receipt),
     Tab(Routes.SETTINGS, "Settings", Icons.Rounded.Settings),
 )
@@ -168,6 +176,20 @@ fun InNOutApp(vm: MainViewModel, addRequest: Int) {
                 )
             }
             composable(Routes.ANALYTICS) { AnalyticsScreen(vm) }
+            composable(Routes.NOTES) {
+                NotesScreen(
+                    vm = vm,
+                    onAdd = { nav.navigate(Routes.noteForm(null)) },
+                    onEdit = { id -> nav.navigate(Routes.noteForm(id)) },
+                )
+            }
+            composable(
+                route = Routes.NOTE_FORM,
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val noteId = entry.arguments?.getString("id")?.takeIf { it != Routes.NEW_ID }
+                NoteEditorScreen(vm = vm, noteId = noteId, onClose = { nav.popBackStack() })
+            }
             composable(Routes.TRANSACTIONS) {
                 TransactionsScreen(
                     vm = vm,

@@ -6,6 +6,7 @@ import com.innout.app.notifications.NotificationHelper
 import com.innout.app.smart.AutoCategorizer
 import com.innout.app.util.Money
 import com.innout.app.widget.InNOutWidget
+import com.innout.app.workers.NoteReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -37,6 +38,9 @@ class InNOutRepository private constructor(context: Context) {
 
     val savingsGoals: Flow<List<SavingsGoal>> =
         dao.observeSavingsGoals().map { rows -> rows.map { it.toDomain() } }
+
+    val notes: Flow<List<Note>> =
+        dao.observeNotes().map { rows -> rows.map { it.toDomain() } }
 
     suspend fun save(transaction: Transaction) {
         dao.upsertTransaction(transaction.toEntity())
@@ -128,6 +132,30 @@ class InNOutRepository private constructor(context: Context) {
 
     suspend fun deleteSavingsGoal(id: String) {
         dao.deleteSavingsGoal(id)
+    }
+
+    // ---- notes ----
+
+    suspend fun saveNote(note: Note) {
+        dao.upsertNote(note.toEntity())
+        NoteReminderScheduler.sync(appContext, note)
+    }
+
+    suspend fun deleteNote(id: String) {
+        dao.deleteNote(id)
+        NoteReminderScheduler.cancel(appContext, id)
+    }
+
+    suspend fun noteById(id: String): Note? = dao.noteById(id)?.toDomain()
+
+    suspend fun currentNotes(): List<Note> = dao.getNotes().map { it.toDomain() }
+
+    /** Re-installs every pending note reminder, e.g. after a restore or a reboot. */
+    suspend fun resyncNoteReminders() {
+        val now = System.currentTimeMillis()
+        currentNotes().forEach { note ->
+            if (note.nextReminderMillis(now) != null) NoteReminderScheduler.sync(appContext, note)
+        }
     }
 
     suspend fun exportJson(): String = withContext(Dispatchers.IO) {

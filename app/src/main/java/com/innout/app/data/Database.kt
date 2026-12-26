@@ -69,6 +69,21 @@ data class SavingsGoalEntity(
     val iconKey: String,
 )
 
+/** A note or a dated occasion with an optional reminder. See [Note]. */
+@Entity(tableName = "notes")
+data class NoteEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val body: String?,
+    val dateEpochDay: Long,
+    val reminderMillis: Long?,
+    val isYearly: Boolean,
+    val isDone: Boolean,
+    val colorHex: String,
+    val iconKey: String,
+    val createdAtMillis: Long,
+)
+
 @Dao
 interface InNOutDao {
     @Query("SELECT * FROM transactions")
@@ -158,6 +173,26 @@ interface InNOutDao {
     @Query("DELETE FROM savings_goals")
     suspend fun clearSavingsGoals()
 
+    // ---- notes ----
+
+    @Query("SELECT * FROM notes")
+    fun observeNotes(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes")
+    suspend fun getNotes(): List<NoteEntity>
+
+    @Query("SELECT * FROM notes WHERE id = :id")
+    suspend fun noteById(id: String): NoteEntity?
+
+    @Upsert
+    suspend fun upsertNote(entity: NoteEntity)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun deleteNote(id: String)
+
+    @Query("DELETE FROM notes")
+    suspend fun clearNotes()
+
     @RoomTransaction
     suspend fun clearAll() {
         clearTransactions()
@@ -165,6 +200,7 @@ interface InNOutDao {
         clearCategoryBudgets()
         clearRecurringTransactions()
         clearSavingsGoals()
+        clearNotes()
     }
 }
 
@@ -175,8 +211,9 @@ interface InNOutDao {
         CategoryBudgetEntity::class,
         RecurringTransactionEntity::class,
         SavingsGoalEntity::class,
+        NoteEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class InNOutDatabase : RoomDatabase() {
@@ -244,13 +281,35 @@ abstract class InNOutDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `notes` (
+                        `id` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body` TEXT,
+                        `dateEpochDay` INTEGER NOT NULL,
+                        `reminderMillis` INTEGER,
+                        `isYearly` INTEGER NOT NULL,
+                        `isDone` INTEGER NOT NULL,
+                        `colorHex` TEXT NOT NULL,
+                        `iconKey` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun get(context: Context): InNOutDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     InNOutDatabase::class.java,
                     "innout.db",
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
             }
     }
 }
@@ -337,4 +396,30 @@ fun SavingsGoal.toEntity() = SavingsGoalEntity(
     targetEpochDay = targetDate?.toEpochDay(),
     colorHex = colorHex,
     iconKey = iconKey,
+)
+
+fun NoteEntity.toDomain() = Note(
+    id = id,
+    title = title,
+    body = body,
+    dateEpochDay = dateEpochDay,
+    reminderMillis = reminderMillis,
+    isYearly = isYearly,
+    isDone = isDone,
+    colorHex = colorHex,
+    iconKey = iconKey,
+    createdAtMillis = createdAtMillis,
+)
+
+fun Note.toEntity() = NoteEntity(
+    id = id,
+    title = title,
+    body = body,
+    dateEpochDay = dateEpochDay,
+    reminderMillis = reminderMillis,
+    isYearly = isYearly,
+    isDone = isDone,
+    colorHex = colorHex,
+    iconKey = iconKey,
+    createdAtMillis = createdAtMillis,
 )

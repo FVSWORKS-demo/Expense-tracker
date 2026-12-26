@@ -16,6 +16,7 @@ import com.innout.app.data.BalanceReport
 import com.innout.app.data.CategoryBudget
 import com.innout.app.data.CategoryCatalog
 import com.innout.app.data.InNOutRepository
+import com.innout.app.data.Note
 import com.innout.app.data.OpeningBalances
 import com.innout.app.data.PaymentMethod
 import com.innout.app.data.PendingSmsCapture
@@ -67,6 +68,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val recurringTransactions: StateFlow<List<RecurringTransaction>> = repository.recurringTransactions
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val notes: StateFlow<List<Note>> = repository.notes
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val savingsGoals: StateFlow<List<SavingsGoal>> = repository.savingsGoals
@@ -232,6 +236,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** When off, every month starts fresh from the opening balances instead of carrying forward. */
     fun setCarryForwardEnabled(enabled: Boolean) = settings.setCarryForwardEnabled(enabled)
+
+    // ---- notes ----
+
+    fun noteById(id: String): Note? = notes.value.firstOrNull { it.id == id }
+
+    fun saveNote(note: Note) {
+        viewModelScope.launch { repository.saveNote(note) }
+    }
+
+    fun deleteNote(id: String) {
+        viewModelScope.launch { repository.deleteNote(id) }
+    }
+
+    fun setNoteDone(id: String, done: Boolean) {
+        val note = noteById(id) ?: return
+        saveNote(note.copy(isDone = done))
+    }
 
     // ---- transactions ----
 
