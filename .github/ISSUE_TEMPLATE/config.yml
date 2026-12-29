@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Download Latest APK
     url: https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest
-    about: Get the latest release build of IN N OUT
+    about: Get the latest release build of INOUT
   - name: Live Product Website
     url: https://in-n-out-tracker.web.app
     about: Interactive web showcase and install instructions

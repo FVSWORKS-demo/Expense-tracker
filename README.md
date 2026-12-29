@@ -1,12 +1,12 @@
 <div align="center">
 
-# IN N OUT
+# INOUT
 
 **Private, offline-first personal & household finance tracker for Android.**
 
 Track every rupee or dollar coming in and going out—with shake-to-add quick entry, smart notification & bank/UPI SMS capture, receipt scanning, budgets, recurring rules, month-end forecasts, PDF reports, biometric lock, and scheduled backups.
 
-[![Download APK](https://img.shields.io/badge/Download-Latest%20APK%20(Android)-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest/download/IN-N-OUT.apk)
+[![Download APK](https://img.shields.io/badge/Download-Latest%20APK%20(Android)-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest/download/INOUT.apk)
 [![Website](https://img.shields.io/badge/Website-in--n--out--tracker.web.app-0A6B43?style=for-the-badge&logo=firebase&logoColor=white)](https://in-n-out-tracker.web.app)
 [![Latest Release](https://img.shields.io/github/v/release/FVSWORKS-demo/Expense-tracker?style=for-the-badge&color=2563EB&label=Release)](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest)
 [![Android CI](https://img.shields.io/github/actions/workflow/status/FVSWORKS-demo/Expense-tracker/android.yml?branch=main&style=for-the-badge&label=Android%20CI&logo=githubactions&logoColor=white)](https://github.com/FVSWORKS-demo/Expense-tracker/actions/workflows/android.yml)
@@ -25,20 +25,20 @@ Track every rupee or dollar coming in and going out—with shake-to-add quick en
 | Option | Link | Best For |
 | :--- | :--- | :--- |
 | **Product Website** | [**in-n-out-tracker.web.app**](https://in-n-out-tracker.web.app) | Interactive showcase, calculator & mobile download |
-| **Direct APK (One Tap)** | [**Download `IN-N-OUT.apk`**](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest/download/IN-N-OUT.apk) | Installing straight on your Android phone |
+| **Direct APK (One Tap)** | [**Download `INOUT.apk`**](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest/download/INOUT.apk) | Installing straight on your Android phone |
 | **Auto-Updates via Obtainium** | Add `https://github.com/FVSWORKS-demo/Expense-tracker` in [Obtainium](https://github.com/ImranR98/Obtainium) | Automatic release tracking on Android |
 | **All Releases & Notes** | [**GitHub Releases**](https://github.com/FVSWORKS-demo/Expense-tracker/releases) | Viewing changelog & past versions |
 | **CI Build Artifacts** | [**GitHub Actions**](https://github.com/FVSWORKS-demo/Expense-tracker/actions/workflows/android.yml) | Downloading raw CI workflow builds |
 
 ### Installation Notes (Android)
 
-1. Download **`IN-N-OUT.apk`** on your Android device (Android 8.0 / API 26 or newer) and tap to install.
-2. **If Google Play Protect flags the sideload:** because **IN N OUT** includes optional SMS (`RECEIVE_SMS`) and Notification Listener auto-capture, Play Protect's sideload protection may prompt you.
+1. Download **`INOUT.apk`** on your Android device (Android 8.0 / API 26 or newer) and tap to install.
+2. **If Google Play Protect flags the sideload:** because **INOUT** includes optional SMS (`RECEIVE_SMS`) and Notification Listener auto-capture, Play Protect's sideload protection may prompt you.
    - Tap **More details → Install anyway**, **or** install from a computer via USB debugging:
      ```bash
-     adb install -r IN-N-OUT.apk
+     adb install -r INOUT.apk
      ```
-   - On Android 13+, if **Notification Access** shows *"Restricted setting"*, open **Phone Settings → Apps → IN N OUT → ⋮ (top right) → Allow restricted settings**.
+   - On Android 13+, if **Notification Access** shows *"Restricted setting"*, open **Phone Settings → Apps → INOUT → ⋮ (top right) → Allow restricted settings**.
 3. **Updating from an earlier unsigned debug build:** export a JSON backup in **Settings → Data** first, uninstall the old build, install the new APK, and import your backup. *(Once release keystore secrets are configured in GitHub Actions, updates install seamlessly in place.)*
 
 ---
@@ -65,7 +65,7 @@ Track every rupee or dollar coming in and going out—with shake-to-add quick en
 - **Shake to Add Expense:** Shake your phone 3 times (screen on & unlocked) to pop up a translucent quick-entry sheet over any app—without bringing the main app to the front.
 - **Quick Settings Tile & Home Widget:** Pull down Quick Settings for **Quick add**, or add the **Glance Home-Screen Widget** with monthly net cashflow, budget progress, and 4 one-tap category shortcut buttons.
 - **Quick-Amount & Favourite Chips:** Custom preset amount chips (`₹50`, `₹100`, `₹250`, etc.), long-press category pinning, and a one-tap **Undo / Edit last quick entry** bar.
-- **Voice, Receipt OCR & Share Sheet:** Speak an expense, snap/pick a receipt with on-device **ML Kit Text Recognition**, or share payment text/receipts from another app straight into **IN N OUT**.
+- **Voice, Receipt OCR & Share Sheet:** Speak an expense, snap/pick a receipt with on-device **ML Kit Text Recognition**, or share payment text/receipts from another app straight into **INOUT**.
 
 ### Smart Automation & Insights
 - **Notification & Bank/UPI SMS Capture (Opt-in):** Parses payment notifications and debit/credit SMS alerts locally on your device (`TransactionTextParser`).
@@ -120,7 +120,7 @@ Track every rupee or dollar coming in and going out—with shake-to-add quick en
 website/                           Static landing page hosted on Firebase Hosting
 firebase.json, .firebaserc         Firebase Hosting configuration & project binding
 docs/screenshots/                  App screenshots showcased in README
-app/src/main/java/com/innout/app/
+app/src/main/java/om/inout/app/
   InNOutApplication.kt             App-wide coroutine scope for background saves
   MainActivity.kt, InNOutApp.kt    Biometric gate, navigation shell, snackbars & updates
   MainViewModel.kt                 Shared state, backups, reports, smart rules & updates
@@ -172,7 +172,7 @@ app/src/main/java/com/innout/app/
 
 - Found a bug, want a feature, or want support for a specific bank/UPI SMS template? Open an issue using our [Issue Templates](https://github.com/FVSWORKS-demo/Expense-tracker/issues/new/choose).
 - Pull requests and parser improvements are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md).
-- If **IN N OUT** helps you keep track of your money, consider starring the repository!
+- If **INOUT** helps you keep track of your money, consider starring the repository!
 
 ## License
 

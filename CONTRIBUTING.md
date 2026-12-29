@@ -1,6 +1,6 @@
-# Contributing to IN N OUT
+# Contributing to INOUT
 
-Thanks for helping improve **IN N OUT**!
+Thanks for helping improve **INOUT**!
 
 ## Development Setup
 
@@ -16,7 +16,7 @@ You only need **JDK 17** and Android SDK Platform 35 (or let GitHub Actions CI r
 
 ### Key Guidelines
 - Keep personal data offline-first (`Room` / `SharedPreferences`) with zero analytics SDKs or telemetry.
-- Add or update JUnit tests in `app/src/test/java/com/innout/app/` when changing parsers, analytics, forecasting, recurring schedules, budgets, or backup rules.
+- Add or update JUnit tests in `app/src/test/java/om/inout/app/` when changing parsers, analytics, forecasting, recurring schedules, budgets, or backup rules.
 - Never commit real bank account numbers, OTPs, keystores, or personal screenshots.
 
 ## Optional: Signed Release APKs in GitHub Actions

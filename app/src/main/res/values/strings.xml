@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IN N OUT</string>
+    <string name="app_name">INOUT</string>
     <string name="widget_description">Monthly cashflow, budget progress and quick add.</string>
     <string name="shortcut_add_short">Add transaction</string>
     <string name="shortcut_add_long">Add a new transaction</string>
@@ -12,5 +12,5 @@
     <string name="shake_action_resume">Resume</string>
     <string name="shake_action_turn_off">Turn off</string>
     <string name="shake_fgs_subtype">Detects device shake gestures while the screen is unlocked to open the quick expense entry popup over other apps.</string>
-    <string name="notification_listener_label">IN N OUT Payment Auto-Capture</string>
+    <string name="notification_listener_label">INOUT Payment Auto-Capture</string>
 </resources>

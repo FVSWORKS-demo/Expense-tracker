@@ -1,0 +1,238 @@
+package om.inout.app.notifications
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import om.inout.app.MainActivity
+import om.inout.app.QuickAddActivity
+import om.inout.app.R
+import om.inout.app.capture.CapturedTransactionDispatcher
+import om.inout.app.data.BudgetAlert
+import om.inout.app.data.BudgetAlertLevel
+import om.inout.app.data.Note
+import om.inout.app.data.PaymentMethod
+import om.inout.app.data.PendingSmsCapture
+import om.inout.app.data.Transaction
+import om.inout.app.util.Money
+
+object NotificationHelper {
+
+    private const val CHANNEL_ID = "innout_alerts"
+    private const val CHANNEL_NAME = "Budgets, Recurring & Reminders"
+    private const val PROMPT_CHANNEL_ID = "innout_sms_prompt"
+    private const val PROMPT_CHANNEL_NAME = "Card Classification Prompts"
+    private const val DAILY_REMINDER_ID = 2001
+    private const val NOTE_REMINDER_BASE_ID = 2100
+
+    private fun canPost(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun manager(context: Context): NotificationManager? {
+        val mgr = context.getSystemService(NotificationManager::class.java) ?: return null
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        mgr.createNotificationChannel(channel)
+        return mgr
+    }
+
+    private fun promptManager(context: Context): NotificationManager? {
+        val mgr = context.getSystemService(NotificationManager::class.java) ?: return null
+        val channel = NotificationChannel(
+            PROMPT_CHANNEL_ID,
+            PROMPT_CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_HIGH,
+        )
+        mgr.createNotificationChannel(channel)
+        return mgr
+    }
+
+    fun postBudgetAlert(context: Context, alert: BudgetAlert, currencyCode: String) {
+        if (!canPost(context)) return
+        val mgr = manager(context) ?: return
+
+        val title = when (alert.level) {
+            BudgetAlertLevel.WARNING_80 -> "${alert.label} reached 80%"
+            BudgetAlertLevel.EXCEEDED_100 -> "${alert.label} reached 100%"
+        }
+        val body = "${Money.format(alert.spent, currencyCode)} spent of ${Money.format(alert.limit, currencyCode)}."
+
+        val openApp = PendingIntent.getActivity(
+            context,
+            alert.keysToRecord.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+
+        mgr.notify(alert.keysToRecord.hashCode(), notification)
+    }
+
+    fun postRecurringAdded(context: Context, tx: Transaction, currencyCode: String) {
+        if (!canPost(context)) return
+        val mgr = manager(context) ?: return
+
+        val openApp = PendingIntent.getActivity(
+            context,
+            tx.id.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle("Recurring ${tx.type.displayName.lowercase()} added")
+            .setContentText("${tx.title} · ${Money.format(tx.amount, currencyCode)}")
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+
+        mgr.notify(tx.id.hashCode(), notification)
+    }
+
+    fun postDailyReminder(context: Context) {
+        if (!canPost(context)) return
+        val mgr = manager(context) ?: return
+
+        val quickAddIntent = PendingIntent.getActivity(
+            context,
+            DAILY_REMINDER_ID,
+            Intent(context, QuickAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle("Log today's expenses?")
+            .setContentText("You haven't recorded any transactions today. Tap to add one.")
+            .setAutoCancel(true)
+            .setContentIntent(quickAddIntent)
+            .build()
+
+        mgr.notify(DAILY_REMINDER_ID, notification)
+    }
+
+    /** Reminders attached to notes and dated occasions. */
+    fun postNoteReminder(context: Context, note: Note) {
+        if (!canPost(context)) return
+        val mgr = manager(context) ?: return
+
+        val openApp = PendingIntent.getActivity(
+            context,
+            note.id.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val body = note.body?.takeIf { it.isNotBlank() }
+            ?: if (note.isYearly) "Recurring occasion" else "Reminder"
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle(note.title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+
+        // Keep ids distinct per note without letting them collide with the fixed ids above.
+        val id = NOTE_REMINDER_BASE_ID + (note.id.hashCode() and 0x0FFF)
+        mgr.notify(id, notification)
+    }
+
+    fun postCapturedTransaction(
+        context: Context,
+        tx: Transaction,
+        categoryName: String,
+        currencyCode: String,
+        sourceLabel: String,
+    ) {
+        if (!canPost(context)) return
+        val mgr = manager(context) ?: return
+
+        val editIntent = Intent(context, QuickAddActivity::class.java)
+            .putExtra(QuickAddActivity.EXTRA_EDIT_TRANSACTION_ID, tx.id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            tx.id.hashCode(),
+            editIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val methodTag = if (tx.paymentMethod != PaymentMethod.UNSPECIFIED) {
+            " · ${tx.paymentMethod.displayName}"
+        } else ""
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle("Captured from $sourceLabel · $categoryName$methodTag")
+            .setContentText("${tx.title} · ${Money.format(tx.amount, currencyCode)} (tap to edit or undo)")
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        mgr.notify(tx.id.hashCode(), notification)
+    }
+
+    fun postNeedsCardClassification(
+        context: Context,
+        capture: PendingSmsCapture,
+        categoryName: String,
+        currencyCode: String,
+        needsCardPrompt: Boolean = true,
+    ) {
+        if (!canPost(context)) return
+        val mgr = promptManager(context) ?: return
+
+        val promptIntent = CapturedTransactionDispatcher.buildQuickAddIntent(
+            context = context,
+            capture = capture,
+            needsPaymentMethod = needsCardPrompt,
+        )
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            capture.id.hashCode(),
+            promptIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val cardHint = capture.cardLast4?.let { "Card ••$it" }
+            ?: if (needsCardPrompt) "Debit or Credit Card?" else "Review"
+        val notification = NotificationCompat.Builder(context, PROMPT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shortcut_add)
+            .setContentTitle("$cardHint · ${Money.format(capture.amount, currencyCode)}")
+            .setContentText("${capture.title} ($categoryName) from ${capture.sourceLabel} — tap to add title & note")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        mgr.notify(capture.id.hashCode(), notification)
+    }
+
+    fun cancelPendingCaptureNotification(context: Context, captureId: String?) {
+        if (captureId.isNullOrBlank()) return
+        context.getSystemService(NotificationManager::class.java)?.cancel(captureId.hashCode())
+    }
+}

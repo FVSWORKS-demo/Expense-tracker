@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.innout.app"
+    namespace = "om.inout.app"
     compileSdk = 35
 
     // Falls back to "local" when git is missing or this isn't a git checkout (e.g. a source zip).
@@ -21,7 +21,7 @@ android {
     val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
 
     defaultConfig {
-        applicationId = "com.innout.app"
+        applicationId = "om.inout.app"
         minSdk = 26
         targetSdk = 35
         versionCode = ciRunNumber ?: 1
