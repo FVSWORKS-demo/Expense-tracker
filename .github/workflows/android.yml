@@ -44,8 +44,8 @@ jobs:
           BUILD_CMD="assembleDebug assembleRelease"
           if [ -n "$SIGNING_KEYSTORE_BASE64" ] && [ -n "$SIGNING_STORE_PASSWORD" ] && [ -n "$SIGNING_KEY_ALIAS" ] && [ -n "$SIGNING_KEY_PASSWORD" ]; then
             echo "Release signing secrets detected — building signed release APK"
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > /tmp/innout-release.jks
-            export KEYSTORE_FILE="/tmp/innout-release.jks"
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > /tmp/inout-release.jks
+            export KEYSTORE_FILE="/tmp/inout-release.jks"
             BUILD_CMD="assembleRelease"
             APK_GLOB="app/build/outputs/apk/release/*.apk"
           fi
@@ -66,14 +66,14 @@ jobs:
 
           APK_FILE=$(ls $APK_GLOB | head -n 1)
           mkdir -p app/build/outputs/apk/dist
-          cp "$APK_FILE" app/build/outputs/apk/dist/IN-N-OUT.apk
-          rm -f /tmp/innout-release.jks
+          cp "$APK_FILE" app/build/outputs/apk/dist/INOUT.apk
+          rm -f /tmp/inout-release.jks
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-apk
-          path: app/build/outputs/apk/dist/IN-N-OUT.apk
+          path: app/build/outputs/apk/dist/INOUT.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -82,12 +82,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          APK_PATH="app/build/outputs/apk/dist/IN-N-OUT.apk"
+          APK_PATH="app/build/outputs/apk/dist/INOUT.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_PATH" --clobber
           else
             gh release create "$TAG" "$APK_PATH" \
-              --title "IN N OUT $TAG" \
+              --title "INOUT $TAG" \
               --generate-notes \
               --latest
           fi
