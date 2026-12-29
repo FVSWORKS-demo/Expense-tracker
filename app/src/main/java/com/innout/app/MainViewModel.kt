@@ -111,7 +111,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val lastAutoBackupMillis: StateFlow<Long> = settings.lastAutoBackupMillis
     val lastAutoBackupStatus: StateFlow<String?> = settings.lastAutoBackupStatus
 
-    var suppressLockOnce: Boolean = false
+    @Volatile
+    private var lockSuppressionRequestedAt: Long = 0L
+
+    /**
+     * Set right before launching an external picker, settings screen or permission prompt so the
+     * resulting onStop() doesn't re-lock the app. The token expires quickly: runtime permission
+     * dialogs don't always stop the activity, and a lingering flag would otherwise skip the next
+     * real background lock.
+     */
+    var suppressLockOnce: Boolean
+        get() = lockSuppressionRequestedAt > 0L &&
+            System.currentTimeMillis() - lockSuppressionRequestedAt <= LOCK_SUPPRESSION_WINDOW_MS
+        set(value) {
+            lockSuppressionRequestedAt = if (value) System.currentTimeMillis() else 0L
+        }
 
     private val _updateInfo = MutableStateFlow<UpdateInfo?>(null)
     val updateInfo: StateFlow<UpdateInfo?> = _updateInfo.asStateFlow()
@@ -247,7 +261,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteNote(id: String) {
-        viewModelScope.launch { repository.deleteNote(id) }
+        val note = noteById(id) ?: return
+        viewModelScope.launch {
+            repository.deleteNote(id)
+            notify("Note deleted", "Undo") { saveNote(note) }
+        }
     }
 
     fun setNoteDone(id: String, done: Boolean) {
@@ -288,7 +306,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteRecurring(id: String) {
-        viewModelScope.launch { repository.deleteRecurring(id) }
+        val rule = recurringTransactions.value.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            repository.deleteRecurring(id)
+            notify("Recurring rule deleted", "Undo") { saveRecurring(rule) }
+        }
     }
 
     // ---- savings goals ----
@@ -302,7 +324,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteSavingsGoal(id: String) {
-        viewModelScope.launch { repository.deleteSavingsGoal(id) }
+        val goal = savingsGoals.value.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            repository.deleteSavingsGoal(id)
+            notify("Savings goal deleted", "Undo") { saveSavingsGoal(goal) }
+        }
     }
 
     // ---- reminders ----
@@ -591,7 +617,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 repository.importJson(text)
             }.fold(
-                onSuccess = { count -> "Imported $count transaction${if (count == 1) "" else "s"}." },
+                onSuccess = { result -> result.summary() },
                 onFailure = { "Failed to import data. ${it.message ?: "Please check the file format and try again."}" },
             )
             _messages.emit(UiMessage(message))
@@ -603,5 +629,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.resetAll()
             _messages.emit(UiMessage("All data has been reset."))
         }
+    }
+
+    private companion object {
+        const val LOCK_SUPPRESSION_WINDOW_MS = 15_000L
     }
 }

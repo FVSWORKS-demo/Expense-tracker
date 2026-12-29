@@ -173,7 +173,6 @@ fun RecurringScreen(vm: MainViewModel, onBack: () -> Unit) {
                 {
                     vm.deleteRecurring(rule.id)
                     editingRule = null
-                    vm.notify("Recurring rule deleted")
                 }
             },
         )

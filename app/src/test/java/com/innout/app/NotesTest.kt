@@ -150,7 +150,7 @@ class NotesTest {
     fun upcomingRemindersAreSortedSoonestFirst() {
         val first = LocalDateTime.of(2026, 3, 15, 9, 0)
         val second = LocalDateTime.of(2026, 3, 15, 10, 0)
-        val past = LocalDateTime.of(2026, 3, 14, 9, 0)
+        val past = LocalDateTime.of(2026, 3, 14, 7, 0)
         val notes = listOf(
             note("later", second.toLocalDate(), reminderAt = second),
             note("sooner", first.toLocalDate(), reminderAt = first),

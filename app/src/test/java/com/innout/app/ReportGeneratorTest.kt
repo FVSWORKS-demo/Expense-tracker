@@ -1,6 +1,7 @@
 package com.innout.app
 
 import com.innout.app.data.CategoryCatalog
+import com.innout.app.data.PaymentMethod
 import com.innout.app.data.Transaction
 import com.innout.app.data.TransactionType
 import com.innout.app.reports.ReportGenerator
@@ -30,9 +31,34 @@ class ReportGeneratorTest {
 
         val csv = ReportGenerator.buildCsv(listOf(tx), catalog, "USD", zone)
         val lines = csv.trim().lines()
-        assertEquals("Date,Time,Type,Title,Category,Amount,Currency,Notes", lines.first())
+        assertEquals(
+            "Date,Time,Type,Title,Category,Amount,Currency,PaymentMethod,CardLast4,Notes",
+            lines.first(),
+        )
         assertTrue(csv.contains("\"Coffee, \"\"Large\"\"\""))
-        assertTrue(csv.contains("Eating Out,4.50,USD,\"With\nfriend\""))
+        assertTrue(csv.contains("Eating Out,4.50,USD,Other,,\"With\nfriend\""))
+    }
+
+    @Test
+    fun csvIncludesPaymentMethodAndCardLast4() {
+        val catalog = CategoryCatalog(CategoryCatalog.initialState())
+        val zone = ZoneId.of("UTC")
+        val dateMillis = LocalDate.of(2026, 3, 15).atTime(9, 5).atZone(zone).toInstant().toEpochMilli()
+        val tx = Transaction(
+            id = "2",
+            title = "Groceries",
+            amount = 42.0,
+            dateMillis = dateMillis,
+            categoryId = "builtin-food",
+            type = TransactionType.EXPENSE,
+            notes = null,
+            paymentMethod = PaymentMethod.CREDIT_CARD,
+            cardLast4 = "4242",
+        )
+
+        val csv = ReportGenerator.buildCsv(listOf(tx), catalog, "USD", zone)
+        val lines = csv.trim().lines()
+        assertEquals("2026-03-15,09:05,Expense,Groceries,Food,42.00,USD,Credit Card,4242,", lines[1])
     }
 
     @Test

@@ -76,12 +76,19 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations && vm.biometricLockEnabled.value) {
-            if (vm.suppressLockOnce) {
-                vm.suppressLockOnce = false
-            } else {
+            val suppressed = vm.suppressLockOnce
+            vm.suppressLockOnce = false
+            if (!suppressed) {
                 isUnlocked = false
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // If a picker or permission dialog never stopped the activity, don't leave a stale
+        // suppression token behind that could skip the lock on the next real backgrounding.
+        vm.suppressLockOnce = false
     }
 
     override fun onNewIntent(intent: Intent) {

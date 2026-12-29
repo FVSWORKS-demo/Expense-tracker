@@ -520,6 +520,12 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                Text(
+                    text = "Bank includes every non-cash payment method (debit card, credit card and other), so card spending reduces Bank. Only entries marked Cash affect Cash in hand.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             // ---- month-end forecast ----
@@ -555,6 +561,12 @@ fun HomeScreen(
                         color = if (variance >= 0) colors.green else colors.red,
                     )
                 }
+                Text(
+                    text = "Projection assumes your daily average (over days with spending so far) continues every day of the month.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             // ---- savings goals ----
@@ -716,7 +728,6 @@ fun HomeScreen(
                 {
                     vm.deleteSavingsGoal(goal.id)
                     editingGoal = null
-                    vm.notify("Savings goal deleted")
                 }
             },
         )

@@ -113,6 +113,9 @@ interface InNOutDao {
     @Upsert
     suspend fun upsertBudget(entity: BudgetEntity)
 
+    @Upsert
+    suspend fun upsertBudgets(entities: List<BudgetEntity>)
+
     @Query("DELETE FROM budgets WHERE monthKey = :monthKey")
     suspend fun deleteBudget(monthKey: String)
 
@@ -127,8 +130,14 @@ interface InNOutDao {
     @Query("SELECT * FROM category_budgets WHERE monthKey = :monthKey")
     suspend fun getCategoryBudgets(monthKey: String): List<CategoryBudgetEntity>
 
+    @Query("SELECT * FROM category_budgets")
+    suspend fun getAllCategoryBudgets(): List<CategoryBudgetEntity>
+
     @Upsert
     suspend fun upsertCategoryBudget(entity: CategoryBudgetEntity)
+
+    @Upsert
+    suspend fun upsertCategoryBudgets(entities: List<CategoryBudgetEntity>)
 
     @Query("DELETE FROM category_budgets WHERE id = :id")
     suspend fun deleteCategoryBudget(id: String)

@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -451,6 +453,11 @@ private fun TrendsTab(state: AnalyticsState, catalog: CategoryCatalog, currency:
                     color = if (over) colors.red else colors.green,
                 )
             }
+            Text(
+                "Projection assumes you spend your daily average (over days with spending) every day of the month.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -566,7 +573,13 @@ private fun BudgetTab(state: AnalyticsState, catalog: CategoryCatalog, currency:
     val monthCategoryBudgets = remember(allCategoryBudgets, monthKey) {
         allCategoryBudgets.filter { it.monthKey == monthKey }
     }
-    var input by rememberSaveable(state.month, state.year, state.budget) { mutableStateOf(Money.editable(state.budget)) }
+    // Key only on the selected month so a budget update (e.g. from this very field, or an
+    // import) never wipes out text the user is in the middle of typing.
+    var input by rememberSaveable(state.month, state.year) { mutableStateOf(Money.editable(state.budget)) }
+    var budgetFieldFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(state.budget, state.month, state.year) {
+        if (!budgetFieldFocused) input = Money.editable(state.budget)
+    }
     var categoryDialogTarget by remember { mutableStateOf<Pair<String, Double>?>(null) }
 
     SectionCard(title = "Set Monthly Budget") {
@@ -581,7 +594,9 @@ private fun BudgetTab(state: AnalyticsState, catalog: CategoryCatalog, currency:
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { budgetFieldFocused = it.isFocused },
         )
         Button(
             onClick = {
@@ -590,6 +605,7 @@ private fun BudgetTab(state: AnalyticsState, catalog: CategoryCatalog, currency:
                     vm.notify("Please enter a valid amount.")
                 } else {
                     vm.saveBudget(state.month, state.year, amount)
+                    input = Money.editable(amount)
                     vm.notify(if (amount > 0) "Your monthly budget has been saved successfully." else "Budget removed.")
                 }
             },

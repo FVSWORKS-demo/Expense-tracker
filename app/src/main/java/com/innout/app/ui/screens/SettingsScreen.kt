@@ -853,7 +853,12 @@ fun SettingsScreen(
                     "What you hold right now. Transactions dated before today are already included in these figures and are not counted again — your balance then carries forward month to month instead of resetting.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                Text(
+                    "Bank includes every non-cash payment method (debit card, credit card and other), so card spending reduces Bank. Only entries marked Cash affect Cash in hand.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 )
                 var bankText by remember(openingBankBalance) {
                     mutableStateOf(if (openingBankBalance == 0.0) "" else "%.2f".format(openingBankBalance))
@@ -1067,8 +1072,10 @@ fun SettingsScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    "Manual JSON export/import keeps full transaction backups. Importing merges by " +
-                        "transaction id and never deletes existing entries.",
+                    "Backups include transactions, monthly and category budgets, recurring rules, savings " +
+                        "goals, notes and preferences. Importing merges entries by id and never deletes " +
+                        "existing data; preferences from the file replace current preferences. Older " +
+                        "transaction-only backup files are still accepted.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

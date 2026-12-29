@@ -442,6 +442,111 @@ class SettingsStore(context: Context) {
         _catalog.value = CategoryCatalog(CategoryCatalog.initialState())
     }
 
+    /** Snapshot of user preferences that should travel with a backup file. */
+    fun exportBackupSettings(): BackupSettings = BackupSettings(
+        currency = _currency.value,
+        themeKey = _theme.value.key,
+        defaultCategoryId = _defaultCategoryId.value,
+        defaultPaymentMethodKey = _defaultPaymentMethod.value.key,
+        shakeEnabled = _shakeEnabled.value,
+        shakeSensitivityKey = _shakeSensitivity.value.key,
+        biometricLockEnabled = _biometricLockEnabled.value,
+        maskWidgetAmounts = _maskWidgetAmounts.value,
+        maskAppAmounts = _maskAppAmounts.value,
+        cardNicknames = _cardNicknames.value,
+        showCardBreakdownOnHome = _showCardBreakdownOnHome.value,
+        promptUnknownCardFromSms = _promptUnknownCardFromSms.value,
+        reviewCapturesBeforeSaving = _reviewCapturesBeforeSaving.value,
+        dailyReminderEnabled = _dailyReminderEnabled.value,
+        dailyReminderHour = _dailyReminderHour.value,
+        dailyReminderMinute = _dailyReminderMinute.value,
+        learnedCategoryRules = _learnedCategoryRules.value,
+        learnedPaymentMethodRules = _learnedPaymentMethodRules.value,
+        favouriteCategoryIds = _favouriteCategoryIds.value,
+        quickAmounts = _quickAmounts.value,
+        openingBankBalance = _openingBankBalance.value,
+        openingCashBalance = _openingCashBalance.value,
+        openingBalancesSinceEpochDay = _openingBalancesSinceEpochDay.value,
+        carryForwardEnabled = _carryForwardEnabled.value,
+        autoCaptureNotificationsEnabled = _autoCaptureNotificationsEnabled.value,
+        autoCaptureSmsEnabled = _autoCaptureSmsEnabled.value,
+        catalog = _catalog.value.state,
+    )
+
+    /**
+     * Restores the preferences captured by [exportBackupSettings]. Device-specific values
+     * (backup folder, update preferences, pending captures, last quick-add state) are left alone.
+     */
+    fun restoreBackupSettings(s: BackupSettings) {
+        val catalog = CategoryCatalog.normalized(s.catalog)
+        val preferredCategory = CategoryCatalog(catalog).preferredCategoryId(s.defaultCategoryId)
+        val sensitivity = ShakeSensitivity.fromKey(s.shakeSensitivityKey)
+        val theme = AppTheme.fromKey(s.themeKey)
+        val method = PaymentMethod.fromKey(s.defaultPaymentMethodKey)
+        val hour = s.dailyReminderHour.coerceIn(0, 23)
+        val minute = s.dailyReminderMinute.coerceIn(0, 59)
+        val quick = s.quickAmounts.filter { it > 0.0 && it.isFinite() }.distinct()
+            .ifEmpty { DEFAULT_QUICK_AMOUNTS }
+
+        _currency.value = s.currency
+        _theme.value = theme
+        _defaultCategoryId.value = preferredCategory
+        _defaultPaymentMethod.value = method
+        _shakeEnabled.value = s.shakeEnabled
+        _shakeSensitivity.value = sensitivity
+        _biometricLockEnabled.value = s.biometricLockEnabled
+        _maskWidgetAmounts.value = s.maskWidgetAmounts
+        _maskAppAmounts.value = s.maskAppAmounts
+        _cardNicknames.value = s.cardNicknames
+        _showCardBreakdownOnHome.value = s.showCardBreakdownOnHome
+        _promptUnknownCardFromSms.value = s.promptUnknownCardFromSms
+        _reviewCapturesBeforeSaving.value = s.reviewCapturesBeforeSaving
+        _dailyReminderEnabled.value = s.dailyReminderEnabled
+        _dailyReminderHour.value = hour
+        _dailyReminderMinute.value = minute
+        _learnedCategoryRules.value = s.learnedCategoryRules
+        _learnedPaymentMethodRules.value = s.learnedPaymentMethodRules
+        _favouriteCategoryIds.value = s.favouriteCategoryIds
+        _quickAmounts.value = quick
+        _openingBankBalance.value = s.openingBankBalance
+        _openingCashBalance.value = s.openingCashBalance
+        _openingBalancesSinceEpochDay.value = s.openingBalancesSinceEpochDay
+        _carryForwardEnabled.value = s.carryForwardEnabled
+        _autoCaptureNotificationsEnabled.value = s.autoCaptureNotificationsEnabled
+        _autoCaptureSmsEnabled.value = s.autoCaptureSmsEnabled
+        _catalog.value = CategoryCatalog(catalog)
+
+        prefs.edit()
+            .putString(KEY_CURRENCY, s.currency)
+            .putString(KEY_THEME, theme.key)
+            .putString(KEY_DEFAULT_CATEGORY, preferredCategory)
+            .putString(KEY_DEFAULT_PAYMENT_METHOD, method.key)
+            .putBoolean(KEY_SHAKE_ENABLED, s.shakeEnabled)
+            .putString(KEY_SHAKE_SENSITIVITY, sensitivity.key)
+            .putBoolean(KEY_BIOMETRIC_LOCK, s.biometricLockEnabled)
+            .putBoolean(KEY_MASK_WIDGET_AMOUNTS, s.maskWidgetAmounts)
+            .putBoolean(KEY_MASK_APP_AMOUNTS, s.maskAppAmounts)
+            .putString(KEY_CARD_NICKNAMES, json.encodeToString(s.cardNicknames))
+            .putBoolean(KEY_SHOW_CARD_BREAKDOWN_HOME, s.showCardBreakdownOnHome)
+            .putBoolean(KEY_PROMPT_UNKNOWN_CARD_SMS, s.promptUnknownCardFromSms)
+            .putBoolean(KEY_REVIEW_CAPTURES, s.reviewCapturesBeforeSaving)
+            .putBoolean(KEY_DAILY_REMINDER_ENABLED, s.dailyReminderEnabled)
+            .putInt(KEY_DAILY_REMINDER_HOUR, hour)
+            .putInt(KEY_DAILY_REMINDER_MINUTE, minute)
+            .putString(KEY_LEARNED_RULES, json.encodeToString(s.learnedCategoryRules))
+            .putString(KEY_LEARNED_PAYMENT_RULES, json.encodeToString(s.learnedPaymentMethodRules))
+            .putString(KEY_FAVOURITE_CATEGORIES, json.encodeToString(s.favouriteCategoryIds))
+            .putString(KEY_QUICK_AMOUNTS, json.encodeToString(quick))
+            .putString(KEY_OPENING_BANK_BALANCE, s.openingBankBalance.toString())
+            .putString(KEY_OPENING_CASH_BALANCE, s.openingCashBalance.toString())
+            .putLong(KEY_OPENING_BALANCES_SINCE, s.openingBalancesSinceEpochDay)
+            .putBoolean(KEY_CARRY_FORWARD_ENABLED, s.carryForwardEnabled)
+            .putBoolean(KEY_AUTO_CAPTURE_NOTIFICATIONS, s.autoCaptureNotificationsEnabled)
+            .putBoolean(KEY_AUTO_CAPTURE_SMS, s.autoCaptureSmsEnabled)
+            .putString(KEY_CATALOG, json.encodeToString(catalog))
+            .apply()
+    }
+
     private fun loadLearnedRules(): Map<String, String> {
         val raw = prefs.getString(KEY_LEARNED_RULES, null) ?: return emptyMap()
         return runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())

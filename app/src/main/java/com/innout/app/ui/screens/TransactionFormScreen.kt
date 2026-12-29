@@ -441,9 +441,8 @@ fun TransactionFormScreen(
             text = { Text("\"${existing.title}\" will be removed.") },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.deleteTransactions(listOf(existing))
+                    vm.deleteWithUndo(existing)
                     confirmDelete = false
-                    vm.notify("Transaction deleted")
                     onClose()
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },

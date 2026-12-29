@@ -166,14 +166,24 @@ object PdfReportBuilder {
         canvas.drawText("Transactions (${monthTxs.size})", MARGIN_X, y, sectionPaint)
         y += 18f
 
+        val titleX = 110f
+        val categoryX = 300f
+        val amountX = 460f
+        // Amounts are right-aligned to the page margin so long values never run past the edge.
+        val amountPaint = Paint(bodyPaint).apply {
+            textAlign = Paint.Align.RIGHT
+        }
         canvas.drawText("Date", MARGIN_X, y, boldBodyPaint)
-        canvas.drawText("Title", 110f, y, boldBodyPaint)
-        canvas.drawText("Category", 300f, y, boldBodyPaint)
-        canvas.drawText("Amount", 460f, y, boldBodyPaint)
+        canvas.drawText("Title", titleX, y, boldBodyPaint)
+        canvas.drawText("Category", categoryX, y, boldBodyPaint)
+        val amountHeader = Paint(boldBodyPaint).apply { textAlign = Paint.Align.RIGHT }
+        canvas.drawText("Amount", PAGE_WIDTH - MARGIN_X, y, amountHeader)
         y += 8f
         canvas.drawLine(MARGIN_X, y, PAGE_WIDTH - MARGIN_X, y, rulePaint)
         y += 14f
 
+        val titleWidth = categoryX - titleX - 8f
+        val categoryWidth = amountX - categoryX - 8f
         val dateFmt = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
         for (tx in monthTxs) {
             ensureSpace(18f)
@@ -181,21 +191,31 @@ object PdfReportBuilder {
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate()
                 .format(dateFmt)
-            val catName = catalog.category(tx.categoryId).displayName.take(20)
-            val title = tx.title.take(28)
+            val catName = fitText(catalog.category(tx.categoryId).displayName, mutedPaint, categoryWidth)
+            val title = fitText(tx.title, bodyPaint, titleWidth)
             val sign = if (tx.type == TransactionType.INCOME) "+" else "-"
             val amtStr = "$sign${Money.format(tx.amount, currencyCode)}"
 
             canvas.drawText(dateStr, MARGIN_X, y, bodyPaint)
-            canvas.drawText(title, 110f, y, bodyPaint)
-            canvas.drawText(catName, 300f, y, mutedPaint)
-            canvas.drawText(amtStr, 460f, y, bodyPaint)
+            canvas.drawText(title, titleX, y, bodyPaint)
+            canvas.drawText(catName, categoryX, y, mutedPaint)
+            canvas.drawText(amtStr, PAGE_WIDTH - MARGIN_X, y, amountPaint)
             y += 16f
         }
 
         document.finishPage(page)
         document.writeTo(outputStream)
         document.close()
+    }
+
+    /** Shortens [text] to fit [maxWidth] in [paint], appending an ellipsis when truncated. */
+    private fun fitText(text: String, paint: Paint, maxWidth: Float): String {
+        if (maxWidth <= 0f) return ""
+        if (paint.measureText(text) <= maxWidth) return text
+        val ellipsis = "…"
+        val available = (maxWidth - paint.measureText(ellipsis)).coerceAtLeast(0f)
+        val count = paint.breakText(text, true, available, null).coerceAtLeast(1)
+        return text.take(count).trimEnd() + ellipsis
     }
 
     fun shareReport(

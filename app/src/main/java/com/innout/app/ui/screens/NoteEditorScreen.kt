@@ -55,6 +55,7 @@ import com.innout.app.ui.components.SectionCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
@@ -340,8 +341,9 @@ fun NoteEditorScreen(
     }
 
     if (showDatePicker) {
+        // Material 3 DatePicker works in UTC-midnight milliseconds, not the device time zone.
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
@@ -349,7 +351,7 @@ fun NoteEditorScreen(
                 TextButton(onClick = {
                     pickerState.selectedDateMillis?.let { millis ->
                         dateEpochDay = Instant.ofEpochMilli(millis)
-                            .atZone(ZoneId.systemDefault())
+                            .atZone(ZoneOffset.UTC)
                             .toLocalDate()
                             .toEpochDay()
                     }

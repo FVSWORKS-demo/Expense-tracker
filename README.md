@@ -6,10 +6,10 @@
 
 Track every rupee or dollar coming in and going out—with shake-to-add quick entry, smart notification & bank/UPI SMS capture, receipt scanning, budgets, recurring rules, month-end forecasts, PDF reports, biometric lock, and scheduled backups.
 
-[![Download APK](https://img.shields.io/badge/Download-Latest%20APK%20(Android)-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/nandakumarjobs9090-png/Expense-tracker/releases/latest/download/IN-N-OUT.apk)
+[![Download APK](https://img.shields.io/badge/Download-Latest%20APK%20(Android)-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest/download/IN-N-OUT.apk)
 [![Website](https://img.shields.io/badge/Website-in--n--out--tracker.web.app-0A6B43?style=for-the-badge&logo=firebase&logoColor=white)](https://in-n-out-tracker.web.app)
-[![Latest Release](https://img.shields.io/github/v/release/nandakumarjobs9090-png/Expense-tracker?style=for-the-badge&color=2563EB&label=Release)](https://github.com/nandakumarjobs9090-png/Expense-tracker/releases/latest)
-[![Android CI](https://img.shields.io/github/actions/workflow/status/nandakumarjobs9090-png/Expense-tracker/android.yml?branch=main&style=for-the-badge&label=Android%20CI&logo=githubactions&logoColor=white)](https://github.com/nandakumarjobs9090-png/Expense-tracker/actions/workflows/android.yml)
+[![Latest Release](https://img.shields.io/github/v/release/FVSWORKS-demo/Expense-tracker?style=for-the-badge&color=2563EB&label=Release)](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest)
+[![Android CI](https://img.shields.io/github/actions/workflow/status/FVSWORKS-demo/Expense-tracker/android.yml?branch=main&style=for-the-badge&label=Android%20CI&logo=githubactions&logoColor=white)](https://github.com/FVSWORKS-demo/Expense-tracker/actions/workflows/android.yml)
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
@@ -25,10 +25,10 @@ Track every rupee or dollar coming in and going out—with shake-to-add quick en
 | Option | Link | Best For |
 | :--- | :--- | :--- |
 | **Product Website** | [**in-n-out-tracker.web.app**](https://in-n-out-tracker.web.app) | Interactive showcase, calculator & mobile download |
-| **Direct APK (One Tap)** | [**Download `IN-N-OUT.apk`**](https://github.com/nandakumarjobs9090-png/Expense-tracker/releases/latest/download/IN-N-OUT.apk) | Installing straight on your Android phone |
-| **Auto-Updates via Obtainium** | Add `https://github.com/nandakumarjobs9090-png/Expense-tracker` in [Obtainium](https://github.com/ImranR98/Obtainium) | Automatic release tracking on Android |
-| **All Releases & Notes** | [**GitHub Releases**](https://github.com/nandakumarjobs9090-png/Expense-tracker/releases) | Viewing changelog & past versions |
-| **CI Build Artifacts** | [**GitHub Actions**](https://github.com/nandakumarjobs9090-png/Expense-tracker/actions/workflows/android.yml) | Downloading raw CI workflow builds |
+| **Direct APK (One Tap)** | [**Download `IN-N-OUT.apk`**](https://github.com/FVSWORKS-demo/Expense-tracker/releases/latest/download/IN-N-OUT.apk) | Installing straight on your Android phone |
+| **Auto-Updates via Obtainium** | Add `https://github.com/FVSWORKS-demo/Expense-tracker` in [Obtainium](https://github.com/ImranR98/Obtainium) | Automatic release tracking on Android |
+| **All Releases & Notes** | [**GitHub Releases**](https://github.com/FVSWORKS-demo/Expense-tracker/releases) | Viewing changelog & past versions |
+| **CI Build Artifacts** | [**GitHub Actions**](https://github.com/FVSWORKS-demo/Expense-tracker/actions/workflows/android.yml) | Downloading raw CI workflow builds |
 
 ### Installation Notes (Android)
 
@@ -170,7 +170,7 @@ app/src/main/java/com/innout/app/
 
 ## Contributing & Support
 
-- Found a bug, want a feature, or want support for a specific bank/UPI SMS template? Open an issue using our [Issue Templates](https://github.com/nandakumarjobs9090-png/Expense-tracker/issues/new/choose).
+- Found a bug, want a feature, or want support for a specific bank/UPI SMS template? Open an issue using our [Issue Templates](https://github.com/FVSWORKS-demo/Expense-tracker/issues/new/choose).
 - Pull requests and parser improvements are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md).
 - If **IN N OUT** helps you keep track of your money, consider starring the repository!
 

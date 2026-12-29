@@ -10,10 +10,13 @@ android {
     namespace = "com.innout.app"
     compileSdk = 35
 
-    val gitCommitSha = providers.exec {
-        commandLine("git", "rev-parse", "--short", "HEAD")
-        isIgnoreExitValue = true
-    }.standardOutput.asText.map { it.trim() }.getOrElse("")
+    // Falls back to "local" when git is missing or this isn't a git checkout (e.g. a source zip).
+    val gitCommitSha = runCatching {
+        providers.exec {
+            commandLine("git", "rev-parse", "--short", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { it.trim() }.get()
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "local"
 
     val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
 
@@ -24,7 +27,7 @@ android {
         versionCode = ciRunNumber ?: 1
         versionName = if (ciRunNumber != null) "1.0.$ciRunNumber" else "1.0"
         buildConfigField("String", "GIT_COMMIT_SHA", "\"$gitCommitSha\"")
-        buildConfigField("String", "GITHUB_REPO", "\"nandakumarjobs9090-png/Expense-tracker\"")
+        buildConfigField("String", "GITHUB_REPO", "\"FVSWORKS-demo/Expense-tracker\"")
     }
 
     val releaseKeystorePath = System.getenv("KEYSTORE_FILE")

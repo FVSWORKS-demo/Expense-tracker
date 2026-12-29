@@ -33,7 +33,7 @@ object ReportGenerator {
         zoneId: ZoneId = ZoneId.systemDefault(),
     ): String {
         val sb = StringBuilder()
-        sb.appendLine("Date,Time,Type,Title,Category,Amount,Currency,Notes")
+        sb.appendLine("Date,Time,Type,Title,Category,Amount,Currency,PaymentMethod,CardLast4,Notes")
         for (tx in transactions.sortedBy { it.dateMillis }) {
             val zdt = Instant.ofEpochMilli(tx.dateMillis).atZone(zoneId)
             val categoryName = catalog.category(tx.categoryId).displayName
@@ -45,6 +45,8 @@ object ReportGenerator {
                 categoryName,
                 String.format(Locale.ROOT, "%.2f", tx.amount),
                 currencyCode,
+                tx.paymentMethod.displayName,
+                tx.cardLast4.orEmpty(),
                 tx.notes.orEmpty(),
             ).joinToString(",") { escapeCsv(it) }
             sb.appendLine(row)

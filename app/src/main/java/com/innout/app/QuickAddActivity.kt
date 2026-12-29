@@ -110,8 +110,10 @@ import com.innout.app.ui.components.CategoryBadge
 import com.innout.app.ui.components.IslandGeometry
 import com.innout.app.ui.theme.InNOutTheme
 import com.innout.app.util.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -201,6 +203,7 @@ class QuickAddActivity : ComponentActivity() {
             var lastQuickTx by remember { mutableStateOf<Transaction?>(null) }
             var directEditTx by remember { mutableStateOf<Transaction?>(null) }
             var confirmedInfo by remember(launchKey) { mutableStateOf<ConfirmedIslandInfo?>(null) }
+            var saving by remember(launchKey) { mutableStateOf(false) }
 
             LaunchedEffect(lastQuickTxId) {
                 lastQuickTx = lastQuickTxId?.let { repository.transactionById(it) }
@@ -242,6 +245,7 @@ class QuickAddActivity : ComponentActivity() {
                     sourceLabel = sourceLabelExtra,
                     needsPaymentMethod = needsPaymentMethodExtra,
                     confirmedInfo = confirmedInfo,
+                    saving = saving,
                     onToggleFavourite = { catId ->
                         settings.toggleFavouriteCategory(catId)
                         (applicationContext as InNOutApplication).appScope.launch {
@@ -249,26 +253,48 @@ class QuickAddActivity : ComponentActivity() {
                         }
                     },
                     onUndoLast = { tx ->
-                        settings.setLastQuickTransactionId(null)
                         (applicationContext as InNOutApplication).appScope.launch {
-                            repository.delete(listOf(tx.id))
+                            val result = runCatching { repository.delete(listOf(tx.id)) }
+                            withContext(Dispatchers.Main.immediate) {
+                                val text = if (result.isSuccess) {
+                                    settings.setLastQuickTransactionId(null)
+                                    "Undid ${tx.title}"
+                                } else {
+                                    "Couldn't undo ${tx.title}"
+                                }
+                                Toast.makeText(applicationContext, text, Toast.LENGTH_SHORT).show()
+                                finishAndRemoveTask()
+                            }
                         }
-                        Toast.makeText(applicationContext, "Undid ${tx.title}", Toast.LENGTH_SHORT).show()
-                        finishAndRemoveTask()
                     },
                     onUndoConfirmed = { info ->
-                        confirmedInfo = null
-                        settings.setLastQuickTransactionId(null)
-                        if (info.learnedRuleKey != null) {
-                            settings.setLearnedPaymentMethodRules(
-                                settings.learnedPaymentMethodRules.value - info.learnedRuleKey
-                            )
-                        }
                         (applicationContext as InNOutApplication).appScope.launch {
-                            repository.delete(listOf(info.transaction.id))
+                            val result = runCatching { repository.delete(listOf(info.transaction.id)) }
+                            withContext(Dispatchers.Main.immediate) {
+                                if (result.isSuccess) {
+                                    confirmedInfo = null
+                                    saving = false
+                                    settings.setLastQuickTransactionId(null)
+                                    if (info.learnedRuleKey != null) {
+                                        settings.setLearnedPaymentMethodRules(
+                                            settings.learnedPaymentMethodRules.value - info.learnedRuleKey
+                                        )
+                                    }
+                                    Toast.makeText(
+                                        applicationContext,
+                                        "Removed ${info.transaction.title}",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    finishAndRemoveTask()
+                                } else {
+                                    Toast.makeText(
+                                        applicationContext,
+                                        "Couldn't undo ${info.transaction.title}",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
                         }
-                        Toast.makeText(applicationContext, "Removed ${info.transaction.title}", Toast.LENGTH_SHORT).show()
-                        finishAndRemoveTask()
                     },
                     onDismiss = {
                         if (!pendingCaptureIdExtra.isNullOrBlank()) {
@@ -278,8 +304,8 @@ class QuickAddActivity : ComponentActivity() {
                         finishAndRemoveTask()
                     },
                     onCompleteAndClose = { finishAndRemoveTask() },
-                    onSave = { existingId, titleOverride, notesOverride, amount, type, category, dateMillis, paymentMethod, nicknameOverride ->
-                        val nowSaved = System.currentTimeMillis()
+                    onSave = save@{ existingId, titleOverride, notesOverride, amount, type, category, dateMillis, paymentMethod, nicknameOverride ->
+                        if (saving) return@save
                         val txId = existingId ?: UUID.randomUUID().toString()
                         val resolvedTitle = titleOverride?.trim()?.takeIf { it.isNotEmpty() } ?: category.displayName
                         val tx = Transaction(
@@ -300,52 +326,70 @@ class QuickAddActivity : ComponentActivity() {
                             paymentMethod = paymentMethod,
                             cardLast4 = cardLast4Extra,
                         )
-                        settings.setLastUsedCategoryId(category.id)
-                        settings.setLastQuickTransactionId(tx.id, nowSaved)
-
-                        if (!cardLast4Extra.isNullOrBlank() && !nicknameOverride.isNullOrBlank()) {
-                            settings.setCardNickname(cardLast4Extra, nicknameOverride)
-                        }
-
-                        var learnedKey: String? = null
-                        if (!cardRuleKeyExtra.isNullOrBlank() &&
-                            (paymentMethod == PaymentMethod.DEBIT_CARD || paymentMethod == PaymentMethod.CREDIT_CARD)
-                        ) {
-                            settings.learnPaymentMethodRule(cardRuleKeyExtra, paymentMethod)
-                            learnedKey = cardRuleKeyExtra
-                        }
-
-                        if (!pendingCaptureIdExtra.isNullOrBlank()) {
-                            settings.removePendingSmsCapture(pendingCaptureIdExtra)
-                            NotificationHelper.cancelPendingCaptureNotification(applicationContext, pendingCaptureIdExtra)
-                        }
-
+                        saving = true
+                        // Run in the application scope so the write finishes even if the sheet is
+                        // dismissed immediately, and only report success once the DB write succeeds.
                         (applicationContext as InNOutApplication).appScope.launch {
-                            repository.save(tx)
-                        }
+                            val result = runCatching { repository.save(tx) }
+                            if (result.isSuccess) {
+                                val savedAt = System.currentTimeMillis()
+                                settings.setLastUsedCategoryId(category.id)
+                                settings.setLastQuickTransactionId(tx.id, savedAt)
 
-                        val nowYm = LocalDate.now()
-                        val monthBudget = budgets[AnalyticsCalculator.budgetKey(nowYm.monthValue, nowYm.year)] ?: 0.0
-                        val spentAfter = transactions
-                            .filter {
-                                val d = it.localDate
-                                it.id != tx.id &&
-                                    it.type == TransactionType.EXPENSE &&
-                                    d.monthValue == nowYm.monthValue &&
-                                    d.year == nowYm.year
+                                if (!cardLast4Extra.isNullOrBlank() && !nicknameOverride.isNullOrBlank()) {
+                                    settings.setCardNickname(cardLast4Extra, nicknameOverride)
+                                }
+
+                                var learnedKey: String? = null
+                                if (!cardRuleKeyExtra.isNullOrBlank() &&
+                                    (paymentMethod == PaymentMethod.DEBIT_CARD || paymentMethod == PaymentMethod.CREDIT_CARD)
+                                ) {
+                                    settings.learnPaymentMethodRule(cardRuleKeyExtra, paymentMethod)
+                                    learnedKey = cardRuleKeyExtra
+                                }
+
+                                if (!pendingCaptureIdExtra.isNullOrBlank()) {
+                                    settings.removePendingSmsCapture(pendingCaptureIdExtra)
+                                    NotificationHelper.cancelPendingCaptureNotification(applicationContext, pendingCaptureIdExtra)
+                                }
+
+                                val nowYm = LocalDate.now()
+                                val monthBudget = budgets[AnalyticsCalculator.budgetKey(nowYm.monthValue, nowYm.year)] ?: 0.0
+                                val spentAfter = transactions
+                                    .filter {
+                                        val d = it.localDate
+                                        it.id != tx.id &&
+                                            it.type == TransactionType.EXPENSE &&
+                                            d.monthValue == nowYm.monthValue &&
+                                            d.year == nowYm.year
+                                    }
+                                    .sumOf { it.amount } + if (type == TransactionType.EXPENSE) amount else 0.0
+
+                                val budgetRatio = if (monthBudget > 0) (spentAfter / monthBudget).coerceIn(0.0, 1.0).toFloat() else null
+                                val budgetPctLabel = if (monthBudget > 0) "${((spentAfter / monthBudget) * 100).toInt()}% of monthly budget used" else null
+                                val info = ConfirmedIslandInfo(
+                                    transaction = tx,
+                                    categoryName = category.displayName,
+                                    budgetRatio = budgetRatio,
+                                    budgetPercentLabel = budgetPctLabel,
+                                    learnedRuleKey = learnedKey,
+                                )
+                                withContext(Dispatchers.Main.immediate) {
+                                    saving = false
+                                    confirmedInfo = info
+                                }
+                            } else {
+                                withContext(Dispatchers.Main.immediate) {
+                                    saving = false
+                                    val reason = result.exceptionOrNull()?.message ?: "unknown error"
+                                    Toast.makeText(
+                                        applicationContext,
+                                        "Couldn't save: $reason",
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
                             }
-                            .sumOf { it.amount } + if (type == TransactionType.EXPENSE) amount else 0.0
-
-                        val budgetRatio = if (monthBudget > 0) (spentAfter / monthBudget).coerceIn(0.0, 1.0).toFloat() else null
-                        val budgetPctLabel = if (monthBudget > 0) "${((spentAfter / monthBudget) * 100).toInt()}% of monthly budget used" else null
-
-                        confirmedInfo = ConfirmedIslandInfo(
-                            transaction = tx,
-                            categoryName = category.displayName,
-                            budgetRatio = budgetRatio,
-                            budgetPercentLabel = budgetPctLabel,
-                            learnedRuleKey = learnedKey,
-                        )
+                        }
                     },
                 )
             }
@@ -404,6 +448,7 @@ private fun IslandPromptHost(
     sourceLabel: String?,
     needsPaymentMethod: Boolean,
     confirmedInfo: ConfirmedIslandInfo?,
+    saving: Boolean,
     onToggleFavourite: (String) -> Unit,
     onUndoLast: (Transaction) -> Unit,
     onUndoConfirmed: (ConfirmedIslandInfo) -> Unit,
@@ -551,6 +596,7 @@ private fun IslandPromptHost(
     }
 
     fun submit() {
+        if (saving) return
         val amount = Money.parse(amountText)
         if (amount == null || !amount.isFinite() || amount <= 0.0) {
             error = "Please enter a valid amount."
@@ -1241,6 +1287,7 @@ private fun IslandPromptHost(
 
                                 Button(
                                     onClick = ::submit,
+                                    enabled = !saving,
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = IslandActionCobalt,
@@ -1256,6 +1303,7 @@ private fun IslandPromptHost(
                                     )
                                     Text(
                                         text = when {
+                                            saving -> "Saving…"
                                             editingId != null -> "Update"
                                             type == TransactionType.EXPENSE -> "Add expense"
                                             else -> "Add income"

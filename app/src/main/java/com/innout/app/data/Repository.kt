@@ -3,9 +3,11 @@ package com.innout.app.data
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import com.innout.app.notifications.NotificationHelper
+import com.innout.app.shake.ShakeService
 import com.innout.app.smart.AutoCategorizer
 import com.innout.app.util.Money
 import com.innout.app.widget.InNOutWidget
+import com.innout.app.workers.DailyReminderScheduler
 import com.innout.app.workers.NoteReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -158,17 +160,59 @@ class InNOutRepository private constructor(context: Context) {
         }
     }
 
+    /** Writes transactions, budgets, recurring rules, goals, notes and preferences to one JSON backup. */
     suspend fun exportJson(): String = withContext(Dispatchers.IO) {
-        Backup.encode(dao.getTransactions().map { it.toDomain() })
+        val data = BackupData(
+            transactions = dao.getTransactions().map { it.toDomain() },
+            budgets = dao.getBudgets().map { BudgetEntry(it.monthKey, it.amount) },
+            categoryBudgets = dao.getAllCategoryBudgets().map { it.toDomain() },
+            recurringTransactions = dao.getRecurringTransactions().map { it.toDomain() },
+            savingsGoals = dao.getSavingsGoals().map { it.toDomain() },
+            notes = dao.getNotes().map { it.toDomain() },
+            settings = settings.exportBackupSettings(),
+        )
+        Backup.encode(data)
     }
 
-    /** Merges the file into existing data by id (existing rows with the same id are overwritten). */
-    suspend fun importJson(text: String): Int = withContext(Dispatchers.IO) {
-        val imported = Backup.decode(text)
-        dao.upsertTransactions(imported.map { it.toEntity() })
+    /**
+     * Merges a backup into existing data by id (existing rows with the same id are overwritten).
+     * Legacy files containing only an array of transactions are still accepted.
+     */
+    suspend fun importJson(text: String): BackupImportResult = withContext(Dispatchers.IO) {
+        val imported = Backup.decodeBackup(text)
+        if (imported.transactions.isNotEmpty()) {
+            dao.upsertTransactions(imported.transactions.map { it.toEntity() })
+        }
+        if (imported.budgets.isNotEmpty()) {
+            dao.upsertBudgets(imported.budgets.map { BudgetEntity(it.monthKey, it.amount) })
+        }
+        if (imported.categoryBudgets.isNotEmpty()) {
+            dao.upsertCategoryBudgets(imported.categoryBudgets.map { it.toEntity() })
+        }
+        if (imported.recurringTransactions.isNotEmpty()) {
+            dao.upsertRecurringTransactions(imported.recurringTransactions.map { it.toEntity() })
+        }
+        imported.savingsGoals.forEach { dao.upsertSavingsGoal(it.toEntity()) }
+        imported.notes.forEach { note ->
+            dao.upsertNote(note.toEntity())
+            NoteReminderScheduler.sync(appContext, note)
+        }
+        imported.settings?.let { restored ->
+            settings.restoreBackupSettings(restored)
+            DailyReminderScheduler.resyncFromSettings(appContext)
+            ShakeService.ensureRunningIfEnabled(appContext)
+        }
         refreshWidget()
         evaluateBudgetAlerts()
-        imported.size
+        BackupImportResult(
+            transactions = imported.transactions.size,
+            budgets = imported.budgets.size,
+            categoryBudgets = imported.categoryBudgets.size,
+            recurringTransactions = imported.recurringTransactions.size,
+            savingsGoals = imported.savingsGoals.size,
+            notes = imported.notes.size,
+            settingsRestored = imported.settings != null,
+        )
     }
 
     suspend fun resetAll() {
